@@ -29,9 +29,23 @@ export function createReservesLoop(o: {
     return attestor.signTypedData({ domain, types, primaryType: "Reserves", message: { cents, at } });
   }
 
+  const owedNow = async () => (await contract.read.pot()) + (await contract.read.unsettled());
+
+  // What the club is owed, read on both sides of the balance. A contribution that the poll records
+  // while we read the bank would otherwise land in "owed" but not in the balance, and the feed would
+  // flash "Reserves short" for one tick in the middle of a demo. If the chain moved, read again.
+  async function snapshot() {
+    for (let i = 0; ; i++) {
+      const before = await owedNow();
+      const balance = await investec.balance(o.accountId);
+      const after = await owedNow();
+      if (before === after || i === 2) return { balance, owed: after };
+    }
+  }
+
   async function tick(): Promise<{ posted: boolean; cents: bigint; at: bigint; reason?: string }> {
-    const [balance, block, last] = await Promise.all([
-      investec.balance(o.accountId),
+    const [{ balance, owed }, block, last] = await Promise.all([
+      snapshot(),
       publicClient.getBlock(),
       contract.read.reservesAt(),
     ]);
@@ -47,7 +61,6 @@ export function createReservesLoop(o: {
       // wait until it's mined: the tick that follows tries to close the round against it, and an
       // attestation still in the mempool reads as ReservesStale instead of the real answer
       await publicClient.waitForTransactionReceipt({ hash, timeout: 30_000 });
-      const owed = (await contract.read.pot()) + (await contract.read.unsettled());
       log.info({ cents: String(cents), owed: String(owed), at: String(at), hash }, "postReserves");
       feed.push({
         kind: "reserves",
