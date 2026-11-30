@@ -7,6 +7,7 @@ import { loadStageConfig } from "@/lib/config";
 import { FOCUS, type Focus } from "@/lib/focus";
 import { MEMBERS, formatRands, setHiddenName } from "@/lib/members";
 import { cleanName } from "@/lib/names";
+import { stokvelAbi } from "@/lib/abi";
 import { anvilMember, nonceOf, relayerPost, signJoin, signVote } from "@/lib/signing";
 import type { useStage } from "@/lib/useStage";
 import { REHEARSAL_STANDINS, RUN_ORDER } from "@/lib/runOrder";
@@ -50,6 +51,10 @@ export function ControlSidebar({
   const [history, setHistory] = useState<string[]>([]);
   const [hIndex, setHIndex] = useState(-1);
   const [busy, setBusy] = useState(false);
+  // a command typed while another is still running waits its turn instead of being dropped
+  const busyRef = useRef(false);
+  const queue = useRef<string[]>([]);
+  const submitRef = useRef<(text: string) => Promise<void>>(async () => {});
   const [tab, setTab] = useState<"order" | "commands">("order");
   const [pos, setPos] = useState(0); // the next command in the run order
   const [keys, setKeys] = useState<CardKey[]>([]);
@@ -248,11 +253,29 @@ export function ControlSidebar({
       about: "carry out the latest proposal once it has four votes (skips the timelock on Anvil)",
       calls: () => [...(!chainOnly ? ["POST /relayer/admin/warp {seconds:<timelock left>}"] : []), `POST /relayer/execute {proposalId:${latest?.id ?? "?"}}  → execute()`],
       run: async () => {
-        if (!latest) return { ok: false, text: "no open proposal" };
-        const left = latest.eta ? Math.max(0, latest.eta - (st?.blockTime ?? 0)) : 0;
+        // read the proposal from the chain now, not from the board's last refresh: right after
+        // "vote all" the board may not have seen the fourth vote, and the timelock would be missed
+        let id = latest?.id;
+        let eta = latest?.eta ?? 0;
+        let now = st?.blockTime ?? 0;
+        if (s.client && cfg) {
+          const c = { address: cfg.stokvel, abi: stokvelAbi } as const;
+          for (let i = 0; i < 8; i++) {
+            const count = await s.client.readContract({ ...c, functionName: "proposalCount" });
+            if (count === 0n) break;
+            id = count - 1n;
+            const p = await s.client.readContract({ ...c, functionName: "proposals", args: [id] });
+            eta = Number(p[6]);
+            now = Number((await s.client.getBlock()).timestamp);
+            if (p[3] || eta) break; // executed, or queued with its timelock
+            await new Promise((r) => setTimeout(r, 750)); // the last vote may still be mining
+          }
+        }
+        if (id === undefined) return { ok: false, text: "no open proposal" };
+        const left = eta ? Math.max(0, eta - now) : 0;
         const out: Result[] = [];
         if (left && !chainOnly) out.push(await relayer("/admin/warp", { seconds: left + 1 }));
-        out.push(await relayer("/execute", { proposalId: latest.id.toString() }));
+        out.push(await relayer("/execute", { proposalId: id.toString() }));
         return out;
       },
     },
@@ -364,7 +387,13 @@ export function ControlSidebar({
 
   const submit = async (text: string) => {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t) return;
+    if (busyRef.current) {
+      queue.current.push(t);
+      setInput("");
+      say({ kind: "info", text: `next, once the last command finishes: ${t}` });
+      return;
+    }
     setHistory((h) => [t, ...h.filter((x) => x !== t)].slice(0, 50));
     setHIndex(-1);
     setInput("");
@@ -380,15 +409,24 @@ export function ControlSidebar({
     const hit = find(t);
     if (!hit) return say({ kind: "in", text: t }, { kind: "err", text: "not a command; help lists them" });
     say({ kind: "in", text: t }, ...hit.c.calls(hit.args).map((x) => ({ kind: "call" as const, text: x })));
+    busyRef.current = true;
     setBusy(true);
     try {
       const out = await hit.c.run(hit.args);
       const all = Array.isArray(out) ? out : [out];
       say(...all.map((r) => ({ kind: r.ok ? ("ok" as const) : ("err" as const), text: r.text })));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
+    const next = queue.current.shift();
+    if (next) {
+      // read the chain again first, so a queued "execute" sees the proposal "vote all" just made
+      await s.refresh().catch(() => {});
+      setTimeout(() => void submitRef.current(next), 50);
+    }
   };
+  submitRef.current = submit;
   const complete = () => {
     const t = input.trim().toLowerCase();
     const options = Array.from(new Set(commands.map((c) => fixed(c).join(" ")))).filter((w) => w.startsWith(t));

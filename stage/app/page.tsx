@@ -152,7 +152,7 @@ function Dashboard() {
                   <section className="page">
                     <PotLine state={s.state} />
                     <div className="mt-6">
-                      <Reconciliation state={s.state} />
+                      <Reconciliation state={s.state} events={s.events} />
                     </div>
                   </section>
                 </Zoomed>
@@ -212,7 +212,7 @@ function Dashboard() {
                           <PotLine state={s.state} />
                         </div>
                         <div className="mt-4">
-                          <Reconciliation state={s.state} />
+                          <Reconciliation state={s.state} events={s.events} />
                         </div>
                       </div>
                       <div {...zoomable("roster")} className="mt-4 cursor-zoom-in">

@@ -1,6 +1,6 @@
 "use client";
 
-import type { BlockInfo, ChainState } from "@/lib/chain";
+import { reconcile, type BlockInfo, type ChainState, type StokvelEvent } from "@/lib/chain";
 import { MEMBERS, displayName, formatRands } from "@/lib/members";
 import { Patch } from "@/lib/quilt";
 
@@ -22,11 +22,10 @@ export function Blocks({ blocks }: { blocks: BlockInfo[] }) {
 }
 
 /** Reserves as an auditor's reconciliation: two figures and a verdict, not a progress bar. */
-export function Reconciliation({ state }: { state: ChainState }) {
+export function Reconciliation({ state, events }: { state: ChainState; events: StokvelEvent[] }) {
   const owed = state.pot + state.unsettled;
   const held = state.reservesCents;
-  const short = held < owed;
-  const stale = !state.fresh;
+  const verdict = reconcile(state, events);
   const age = Math.max(0, state.blockTime - state.reservesAt);
   return (
     <div className="grid grid-cols-[1fr_auto] items-center gap-6">
@@ -46,8 +45,8 @@ export function Reconciliation({ state }: { state: ChainState }) {
           </tr>
         </tbody>
       </table>
-      <div className={`stamp text-2xl ${stale ? "soft text-muted" : short ? "text-danger" : "text-success"}`}>
-        {stale ? "Stale" : short ? `Short ${formatRands(owed - held)}` : "Covered"}
+      <div className={`stamp text-2xl ${verdict === "stale" || verdict === "checking" ? "soft text-muted" : verdict === "short" ? "text-danger" : "text-success"}`}>
+        {verdict === "stale" ? "Stale" : verdict === "checking" ? "Checking" : verdict === "short" ? `Short ${formatRands(owed - held)}` : "Covered"}
       </div>
     </div>
   );
