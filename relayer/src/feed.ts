@@ -14,7 +14,9 @@ export type FeedItem = {
 
 export class Feed {
   private items: FeedItem[] = [];
-  private seq = 0;
+  // Starts at the clock, not at zero, so a restarted relayer (DEMO 9) numbers its lines above the
+  // last run's. The projector asks for "everything since seq N"; from zero it would wait forever.
+  private seq = Date.now();
   private waiters: Array<(i: FeedItem) => void> = [];
 
   push(item: Omit<FeedItem, "seq" | "at">) {
