@@ -80,15 +80,17 @@ describe.skipIf(!run)("relayer end to end", () => {
     const constitution = readFileSync(resolve(contractsDir, "CONSTITUTION.md"), "utf8");
     expect(await contract.read.constitutionHash()).toBe(keccak256(toBytes(constitution)));
     const domain = eip712Domain(31337, cfg.stokvel);
-    for (const m of members) {
-      const signature = await m.signTypedData({ domain, types, primaryType: "Join", message: { constitution } });
-      const r = await post(relayerApp, "http://relayer/join", { signature });
+    for (const [i, m] of members.entries()) {
+      const name = `Volunteer ${i + 1}`;
+      const signature = await m.signTypedData({ domain, types, primaryType: "Join", message: { constitution, name } });
+      const r = await post(relayerApp, "http://relayer/join", { name, signature });
       expect(r.ok).toBe(true);
     }
     for (let i = 0; i < 6; i++) expect(await contract.read.joined([i])).toBe(true);
+    expect(await contract.read.nameOf([2])).toBe("Volunteer 3");
     // a stranger's signature is refused
     const thief = privateKeyToAccount(keccak256(toBytes("thief")));
-    const bad = await post(relayerApp, "http://relayer/join", { signature: await thief.signTypedData({ domain, types, primaryType: "Join", message: { constitution } }) });
+    const bad = await post(relayerApp, "http://relayer/join", { name: "Thief", signature: await thief.signTypedData({ domain, types, primaryType: "Join", message: { constitution, name: "Thief" } }) });
     expect(bad.ok).toBe(false);
     expect(bad.error).toMatch(/NotMember/);
   });

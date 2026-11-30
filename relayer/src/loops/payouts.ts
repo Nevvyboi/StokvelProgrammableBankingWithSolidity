@@ -105,7 +105,10 @@ export function createPayoutLoop(o: {
     const member = o.members[memberId];
     if (!member) throw new Error(`no bank details for memberId ${memberId}`);
     const amount = centsToRandString(cents);
-    const myReference = `Stokvel payout to ${member.name}`.slice(0, 40);
+    // the name the member typed when they signed the constitution, if they have
+    const chosen = await o.contract.read.nameOf([memberId]).catch(() => "");
+    const shown = chosen || member.name;
+    const myReference = `Stokvel payout to ${shown}`.slice(0, 40);
     const theirReference = `Stokvel round ${round + 1n}`.slice(0, 40);
 
     const result =
@@ -120,8 +123,8 @@ export function createPayoutLoop(o: {
     const first = result.TransferResponses[0];
     if (!first) throw new Error("Investec returned no TransferResponses");
     const paymentRef = first.PaymentReferenceNumber || `round-${round}-${Date.now()}`;
-    log.info({ round: String(round), member: member.name, amount, paymentRef }, "paid through Investec");
-    feed.push({ kind: "chain->bank", title: `Paid ${member.name} ${formatRands(cents)}`, detail: `Investec ref ${paymentRef}` });
+    log.info({ round: String(round), member: shown, amount, paymentRef }, "paid through Investec");
+    feed.push({ kind: "chain->bank", title: `Paid ${shown} ${formatRands(cents)}`, detail: `Investec ref ${paymentRef}` });
 
     if (o.shadow) void shadowPay(member, amount, myReference, theirReference);
 

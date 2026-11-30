@@ -1,7 +1,7 @@
 "use client";
 
 import type { BlockInfo, ChainState } from "@/lib/chain";
-import { MEMBERS, formatRands } from "@/lib/members";
+import { MEMBERS, displayName, formatRands } from "@/lib/members";
 import { Patch } from "@/lib/quilt";
 
 /** A short chain of blocks, drawn as linked boxes. The newest slides in on the left. */
@@ -70,7 +70,7 @@ export function Roster({ state, compact = false }: { state: ChainState; compact?
                 <Patch colour={info.colour} seed={`member:${info.number}`} size={compact ? 30 : 34} />
               </td>
               <td className="font-display font-medium">
-                {info.name}
+                {displayName(m.memberId, state)}
                 {m.joined ? <span className="ml-2 text-sm font-normal text-success">✓ signed in</span> : <span className="ml-2 text-sm font-normal text-muted">not signed</span>}
               </td>
               <td className="margin-note" style={{ color: info.colour }}>
@@ -102,7 +102,7 @@ export function PotLine({ state }: { state: ChainState }) {
         <div className="text-muted">{over ? "Round over. Waiting for reserves and a close." : "Pays out to"}</div>
         {!over && (
           <div className="font-display text-2xl font-medium">
-            {who.number} {who.name} on {ends.toLocaleDateString("en-ZA", { day: "numeric", month: "long" })}
+            {who.number} {displayName(state.recipient, state)} on {ends.toLocaleDateString("en-ZA", { day: "numeric", month: "long" })}
           </div>
         )}
         {state.unsettled > 0n && <div className="font-mono text-base text-lerato">{formatRands(state.unsettled)} on its way through the bank</div>}

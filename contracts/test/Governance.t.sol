@@ -236,6 +236,24 @@ contract GovernanceTest is Fixture {
         assertTrue(s.hasVoted(next, 5));
     }
 
+    /// The name belongs to the member, not the card: after RotateKey the spare card is still the
+    /// same person, and it cannot sign the constitution again to pick a new name.
+    function test_rotateKey_nameStaysWithTheMember() public {
+        s.joinBySig("Nevin", signJoin(address(s), memberPk[5], "Nevin"));
+        uint256 spare06bPk = uint256(keccak256("spare 06b"));
+        vm.prank(memberKey[0]);
+        uint256 recover = s.propose(IStokvel.Kind.RotateKey, 0, 5, vm.addr(spare06bPk));
+        for (uint256 i; i < 4; ++i) {
+            vote(recover, i);
+        }
+        vm.warp(block.timestamp + TIMELOCK);
+        s.execute(recover);
+
+        assertEq(s.nameOf(5), "Nevin");
+        vm.expectRevert(abi.encodeWithSelector(IStokvel.AlreadyJoined.selector, uint8(5)));
+        s.joinBySig("Thief", signJoin(address(s), spare06bPk, "Thief"));
+    }
+
     function test_rotateKey_rotatedKeyCannotVoteTwice() public {
         // Sipho votes on a proposal, gets a new key mid-vote, tries again with the new key
         uint256 id = proposeRaise();

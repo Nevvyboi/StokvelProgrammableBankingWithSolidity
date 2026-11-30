@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 import { useStage } from "@/lib/useStage";
-import { MEMBERS } from "@/lib/members";
+import { MEMBERS, displayName } from "@/lib/members";
+import { cleanName } from "@/lib/names";
 import { Patch } from "@/lib/quilt";
 import { accountFromKey, describeProposal, nonceOf, parseCardQr, relayerPost, signJoin, signVote } from "@/lib/signing";
 import type { ProposalState } from "@/lib/chain";
@@ -24,6 +25,9 @@ export default function Sign() {
   const [busy, setBusy] = useState(false);
   const [camera, setCamera] = useState(false);
   const [constitution, setConstitution] = useState("");
+  // DEMO 1: the name the volunteer types. It is signed together with the constitution and stored
+  // on chain, so the projector shows it instead of the card's printed name.
+  const [typed, setTyped] = useState("");
   const keyRef = useRef<`0x${string}` | null>(null);
   const wedge = useRef("");
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -54,6 +58,7 @@ export default function Sign() {
       const idPlusOne = await s.client.readContract({ address: s.cfg.stokvel, abi: stokvelAbi, functionName: "idOf", args: [address] });
       setPhase({ step: "holding", address, memberId: idPlusOne === 0n ? null : Number(idPlusOne) - 1 });
       setChosen(null);
+      setTyped("");
     },
     [s.client, s.cfg],
   );
@@ -132,9 +137,12 @@ export default function Sign() {
   const memberInfo = holding && holding.memberId !== null ? MEMBERS[holding.memberId] : null;
   const memberState = holding && holding.memberId !== null ? s.state?.members[holding.memberId] : null;
   const needsJoin = !!memberState && !memberState.joined;
+  const name = cleanName(typed);
+  const shownName = holding && holding.memberId !== null ? (needsJoin ? name || memberInfo!.name : displayName(holding.memberId, s.state)) : "";
+  const nameOf = (id: number) => displayName(id, s.state);
   const proposal = chosen !== null ? openProposals.find((p) => p.id === chosen) : needsJoin ? null : openProposals[openProposals.length - 1];
-  const message = !holding || !s.state ? "" : holding.memberId === null ? "This card is not a member of the stokvel." : needsJoin ? `${memberInfo!.name} signs the constitution of The Q4 Stokvel.` : proposal ? describeProposal(proposal, s.state.contributionCents, memberInfo!.name) : "Nothing to sign right now.";
-  const canSign = !!holding && holding.memberId !== null && (needsJoin || !!proposal) && !busy;
+  const message = !holding || !s.state ? "" : holding.memberId === null ? "This card is not a member of the stokvel." : needsJoin ? (name ? `${name} signs the constitution of The Q4 Stokvel.` : "Type your name first.") : proposal ? describeProposal(proposal, s.state.contributionCents, shownName, nameOf) : "Nothing to sign right now.";
+  const canSign = !!holding && holding.memberId !== null && (needsJoin ? !!name : !!proposal) && !busy;
 
   const sign = async () => {
     if (!s.cfg || !holding || !keyRef.current) return;
@@ -143,13 +151,16 @@ export default function Sign() {
       const account = accountFromKey(keyRef.current);
       let r: { ok: boolean; error?: string; hash?: string };
       if (needsJoin) {
-        r = await relayerPost(s.cfg, "/join", { signature: await signJoin(account, s.cfg, constitution) });
+        r = await relayerPost(s.cfg, "/join", { name, signature: await signJoin(account, s.cfg, constitution, name) });
       } else {
         const nonce = await nonceOf(s.cfg, account.address);
         r = await relayerPost(s.cfg, "/votes", { proposalId: proposal!.id.toString(), nonce: nonce.toString(), signature: await signVote(account, s.cfg, proposal!.id, nonce) });
       }
       wipe();
-      setPhase({ step: "done", ok: r.ok, text: r.ok ? "Signed. The key is gone from this page. Scan your card again when there's a vote." : `Refused: ${r.error}`, hash: r.hash });
+      const okText = needsJoin
+        ? `Signed. Look up: "${name}" is on the projector now, written there by your card. The key is gone from this page; scan your card again when there's a vote.`
+        : "Signed. The key is gone from this page. Scan your card again when there's a vote.";
+      setPhase({ step: "done", ok: r.ok, text: r.ok ? okText : `Refused: ${r.error}`, hash: r.hash });
     } catch (err) {
       wipe();
       setPhase({ step: "done", ok: false, text: String(err).split("\n")[0]! });
@@ -211,8 +222,10 @@ export default function Sign() {
                 <>
                   <Patch colour={memberInfo.colour} seed={`member:${memberInfo.number}`} size={64} base="#e9e4d8" />
                   <div>
-                    <div className="font-mono text-sm text-ink/60">member {memberInfo.number}</div>
-                    <div className="font-display text-4xl font-medium">{memberInfo.name}</div>
+                    <div className="font-mono text-sm text-ink/60">
+                      member {memberInfo.number} · card {memberInfo.name}
+                    </div>
+                    <div className={`font-display text-4xl font-medium ${needsJoin && !name ? "text-ink/35" : ""}`}>{shownName}</div>
                   </div>
                 </>
               ) : (
@@ -234,8 +247,29 @@ export default function Sign() {
               </div>
             )}
 
+            {needsJoin && memberInfo && (
+              <label className="mt-7 block">
+                <span className="text-sm text-ink/60">Your name, as the club will know you (a first name or a nickname)</span>
+                <input
+                  autoFocus
+                  value={typed}
+                  maxLength={20}
+                  onChange={(e) => setTyped(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && canSign && sign()}
+                  placeholder={memberInfo.name}
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  enterKeyHint="done"
+                  className="font-display mt-2 w-full border-b-2 border-ink/50 bg-transparent pb-1 text-[1.9rem] font-medium text-ink outline-none placeholder:text-ink/25 focus:border-ink sm:text-[2.6rem]"
+                />
+              </label>
+            )}
+
             <div className="mt-7 text-sm text-ink/60">You are signing</div>
             <div className="font-display mt-2 text-[1.9rem] font-medium leading-tight sm:text-[2.6rem]">{message || "Reading the contract…"}</div>
+            {needsJoin && name && (
+              <div className="font-mono mt-5 text-sm text-ink/60">EIP-712 · Join(constitution, name &quot;{name}&quot;) · stored on chain with your signature</div>
+            )}
             {proposal && !needsJoin && (
               <div className="font-mono mt-5 text-sm text-ink/60">
                 EIP-712 · Vote(proposalId {proposal.id.toString()}, nonce next) · {proposal.yes} of 6 have signed

@@ -25,7 +25,7 @@ contract DemoState is Script {
     string[6] internal NAMES = ["Lerato", "Thabo", "Aisha", "Johan", "Priya", "Sipho"];
 
     bytes32 private constant RESERVES_TYPEHASH = keccak256("Reserves(uint256 cents,uint64 at)");
-    bytes32 private constant JOIN_TYPEHASH = keccak256("Join(string constitution)");
+    bytes32 private constant JOIN_TYPEHASH = keccak256("Join(string constitution,string name)");
 
     Stokvel internal s;
     uint256 internal relayerPk;
@@ -42,13 +42,13 @@ contract DemoState is Script {
 
     /// @notice Every member signs the constitution. Gasless for them: the relayer carries the signatures.
     function join() external {
-        bytes32 structHash = keccak256(abi.encode(JOIN_TYPEHASH, s.constitutionHash()));
-        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", s.domainSeparator(), structHash));
         vm.startBroadcast(relayerPk);
         for (uint256 i; i < 6; ++i) {
             if (s.joined(uint8(i))) continue;
+            bytes32 structHash = keccak256(abi.encode(JOIN_TYPEHASH, s.constitutionHash(), keccak256(bytes(NAMES[i]))));
+            bytes32 digest = keccak256(abi.encodePacked("\x19\x01", s.domainSeparator(), structHash));
             (uint8 v, bytes32 r, bytes32 sv) = vm.sign(memberPk(i), digest);
-            s.joinBySig(abi.encodePacked(r, sv, v));
+            s.joinBySig(NAMES[i], abi.encodePacked(r, sv, v));
         }
         vm.stopBroadcast();
         console2.log("all six members have signed the constitution");
