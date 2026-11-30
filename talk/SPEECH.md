@@ -177,8 +177,8 @@ else.
 Committee, take out your phones. Turn your card over and point your camera at the QR on the
 back. Tap the link it offers.
 
-`Volunteers' phones: each opens /sign holding their card. The slip says "member 01 · card
-Lerato" and asks "Your name, as the club will know you".`
+`Volunteers' phones: each opens /sign and shows their own card, in their seat's colour, and asks
+"What should the club call you?" As they type, the name is printed onto the card on screen.`
 
 The card in your hand is a seat in the club. The front says Lerato, or Thabo: that's just the
 seat's name until somebody sits in it. Type yours.
@@ -187,11 +187,12 @@ seat's name until somebody sits in it. Type yours.
 
 Read me what your phone says now.
 
-*She reads it: "Nevin signs the constitution of The Q4 Stokvel." (Whatever she typed.)*
+*She reads it: "Nevin agrees to the seven rules of The Q4 Stokvel." (Whatever she typed.)*
 
 Look at the sentence. Your name and the rules, in English. Not a hex string. That sentence is
 exactly what your card is about to sign: the rules and your name, together, in one signature.
-Press Sign.
+Press and hold Sign. It fills up in your colour; let go early and nothing happens. A signature
+should be a decision, not a stray tap.
 
 *Wait for her name to land on line 01. Point at it.*
 
@@ -199,7 +200,7 @@ Press Sign.
 signed it, and the contract wrote it down. From now on, that's who you are in this club, and
 nobody can change it. Not even me.
 
-Everybody else on the committee: type your name, and Sign.
+Everybody else on the committee: type your name, and hold Sign.
 
 *The other five land in a few seconds, each name on its own line in its member's colour. Talk
 over it. If a phone won't scan, that card goes to the signing station at the side: the station
@@ -477,7 +478,7 @@ a forty-message argument. Here it's a signature.
 
 *Turn to the volunteers.*
 
-Any four of you: scan your card again, read the sentence, press Sign.
+Any four of you: scan your card again, read the sentence, hold Approve.
 
 *As the first phone shows the slip:*
 

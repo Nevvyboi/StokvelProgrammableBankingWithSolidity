@@ -11,7 +11,7 @@ export const RUN_ORDER: RunDemo[] = [
     title: "The committee",
     steps: [
       { cmd: "zoom constitution", note: "the rules, and six empty signature lines" },
-      { cue: "The six volunteers point their phone camera at the back of their card, tap the link, type their name, read the slip, press Sign. Each name lands on its line; the sixth brings up \"Everyone has signed the constitution\" with all six names. A name you don't want on screen: hide <number>." },
+      { cue: "The six volunteers point their phone camera at the back of their card, tap the link, type their name, read the slip, hold Sign. Each name lands on its line; the sixth brings up \"Everyone has signed the constitution\" with all six names. A name you don't want on screen: hide <number>." },
       { cmd: "zoom all" },
     ],
   },
