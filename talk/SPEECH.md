@@ -180,8 +180,8 @@ back. Tap the link it offers.
 `Volunteers' phones: each opens /sign and shows their own card, in their seat's colour, and asks
 "What should the club call you?" As they type, the name is printed onto the card on screen.`
 
-The card in your hand is a seat in the club. The front says Lerato, or Thabo: that's just the
-seat's name until somebody sits in it. Type yours.
+The card in your hand is a seat in the club. The front says Seat 01, Seat 02: the seat is
+waiting for somebody. Type your name, and it's yours.
 
 *Walk to card 01.*
 
@@ -255,8 +255,9 @@ My server carried the envelope. It couldn't open it or change the name inside.
   projector shows the seat's name instead (`unhide 03` brings it back). It stays on the chain
   until the nightly reset; the audience page still shows it, so say "that one's between you and
   the chain" and move on.
-- From here on the script calls people by the seat names (Aisha in DEMO 2, Sipho in DEMO 8). Use
-  the name on the board instead. The run sheet takes either: `swipe 03 87`, `swipe aisha 87`, or
+- The cards only say Seat 01 to Seat 06. From here on the script uses placeholder names for the
+  seats: Lerato is seat 01, Thabo 02, Aisha 03, Johan 04, Priya 05, Sipho 06 (so DEMO 2 is seat 03,
+  DEMO 8 is seat 06). Say the name on the board instead. The run sheet takes either: `swipe 03 87`, `swipe aisha 87`, or
   the name they typed.
 - Rehearsing alone: `join all` signs every seat with its own name; `join 03 as nevin` signs one
   seat with a typed name.
@@ -332,8 +333,12 @@ Let's get everybody paid up for the month.
 
 *Roster fills with PAID stamps.*
 
-Six stamps. Thirty thousand and three rand in the pot, because Aisha's bakery run counts. And
-the reconciliation line says the bank holds exactly that, signed. Covered.
+Six stamps. Thirty thousand and three rand in the pot, because Aisha's bakery run counts.
+
+*The stamp says CHECKING for a few seconds: new money came in after the bank's balance was last
+signed. Let it turn green before the next line.*
+
+And the reconciliation line says the bank holds exactly that, signed. Covered.
 
 Now, it's the twenty-third of December, and I can't make you sit here until then, so on this
 local chain I'm allowed to move the clock.
@@ -421,9 +426,13 @@ Let's see what one line is worth. Version one first.
 
 `Run sheet: double v1`
 
-Same bank transaction, sent twice. Version one records it twice. Priya has now paid ten thousand
-rand this month according to the chain, and five according to the bank. Two months from now,
-she'd be paid out of money that doesn't exist.
+*The screen goes amber: COUNTED TWICE, with two numbers side by side. What V1 says that seat paid,
+and what the bank received.*
+
+Same bank transaction, sent twice. Version one records it twice. Look at the two numbers: ten
+thousand rand according to the chain, five according to the bank. Two months from now, that
+member would be paid out of money that doesn't exist. Amber, not red: nothing stopped this.
+That's the bug.
 
 Version two.
 
@@ -476,6 +485,11 @@ a forty-message argument. Here it's a signature.
 
 `Run sheet: propose raise`
 
+*The left half of the board becomes the vote: "Raise the contribution, R5,000 to R6,000 a month",
+six names, all dim, and a bar with the fourth notch marked.*
+
+There it is, in English, for the whole room. Six names. Four signatures carries it.
+
 *Turn to the volunteers.*
 
 Any four of you: scan your card again, read the sentence, hold Approve.
@@ -486,7 +500,8 @@ Read it out for me, Thabo. *"Thabo approves: raise the contribution from R5,000 
 That's the message. Not a hash, not a transaction blob. A sentence a person can read before they
 agree to it. And nobody's paying for gas: the card signs, the relayer pays.
 
-*After the fourth vote: "majority reached, timelock started".*
+*Each name lights up in its colour as that phone signs. After the fourth: "Majority reached.
+Waiting period" and a countdown.*
 
 Four of six. Strict majority. And now: nothing happens. Deliberately. There's a timelock. On
 stage it's two minutes. In real life I'd set it to forty-eight hours, so a change that a majority
@@ -495,6 +510,9 @@ signed at eleven at night can still be looked at in the morning.
 *Skip the timelock and execute.*
 
 `Run sheet: execute`
+
+*The vote card says "The contribution is now R6,000" and an APPLIED stamp lands. The roster
+shows everyone who paid five thousand as a thousand short of the new amount.*
 
 Executed. The contribution is six thousand. And that same vote signed twice? Let's not even try
 it, there's a nonce in the signature, the second copy is dead on arrival. We tested it.
@@ -517,13 +535,17 @@ Here, the committee can move Sipho's membership to a new card. Not the thief, th
 
 `Run sheet: propose rotate`
 
-*Hand Sipho the spare card, 06b.*
+*Hand Sipho the spare card, 06b. The vote card says "Move Sipho's seat to a new card" (with the
+name Sipho's volunteer typed).*
 
 Four signatures again. Same as before.
 
 *Four volunteers scan and sign on their phones, then execute.*
 
 `Run sheet: execute`
+
+*"Sipho has a new card. The old card is nobody." APPLIED. In the roster, seat 06 keeps its name
+and gets a "new card" tag.*
 
 Now, the thief. That's me, with the old card.
 

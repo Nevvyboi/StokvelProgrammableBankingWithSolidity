@@ -307,7 +307,7 @@ def build(theme: str, out: Path):
 
     # 2 hook
     s = d.slide(2)
-    d.running_head(s, "A group chat, December", "fictional · every name in this talk is made up")
+    d.running_head(s, "A group chat, December", "fictional · this chat and its names are made up")
     bubbles = [("Guys, where's December's money?", True), ("Guys?", True), ("…", False)]
     y = 1.6
     for i, (msg, face) in enumerate(bubbles):
@@ -364,7 +364,7 @@ def build(theme: str, out: Path):
 
     # 7 demo 1
     s = d.slide(7)
-    d.divider(s, 1, "The committee", "Six volunteers, six cards, six phones, one constitution. Each of you types your name, and your card signs it with the rules: the chain writes down who you are.")
+    d.divider(s, 1, "The committee", "Six volunteers, six cards. Each types a name; the card signs it with the rules.")
 
     # 8 demo 2
     s = d.slide(8)
@@ -440,7 +440,8 @@ def build(theme: str, out: Path):
     d.text(s, MX, 4.6, 8.4, 0.5, "Thank you, committee.", size=20, colour=t["muted"])
     for i, (num, name, col) in enumerate(MEMBERS):
         d.patch(s, MX + i * 1.35, 5.15, 0.55, col, f"member:{num}")
-        d.text(s, MX + i * 1.35, 5.78, 1.3, 0.3, name, size=13, font=MONO, colour=t["muted"])
+        # the committee chose their own names on stage; the deck can only know the seats
+        d.text(s, MX + i * 1.35, 5.78, 1.3, 0.3, f"seat {num}", size=13, font=MONO, colour=t["muted"])
     qr_path = HERE / f"qr-{theme}.png"
     img = qrcode.make(REPO_URL, box_size=10, border=1)
     img.save(qr_path)

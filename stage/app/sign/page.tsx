@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 import { useStage } from "@/lib/useStage";
-import { MEMBERS, displayName } from "@/lib/members";
+import { MEMBERS, displayName, seatLabel } from "@/lib/members";
 import { cleanName } from "@/lib/names";
 import { HoldToSign, SeatCard, buzz, plainError } from "@/components/SignParts";
 import { accountFromKey, describeProposal, nonceOf, parseCardQr, relayerPost, signJoin, signVote } from "@/lib/signing";
@@ -139,7 +139,7 @@ export default function Sign() {
   const memberState = holding && holding.memberId !== null ? s.state?.members[holding.memberId] : null;
   const needsJoin = !!memberState && !memberState.joined;
   const name = cleanName(typed);
-  const shownName = holding && holding.memberId !== null ? (needsJoin ? name || memberInfo!.name : displayName(holding.memberId, s.state)) : "";
+  const shownName = holding && holding.memberId !== null ? (needsJoin ? name || seatLabel(holding.memberId) : displayName(holding.memberId, s.state)) : "";
   const nameOf = (id: number) => displayName(id, s.state);
   const proposal = chosen !== null ? openProposals.find((p) => p.id === chosen) : needsJoin ? null : openProposals[openProposals.length - 1];
   const message = !holding || !s.state ? "" : holding.memberId === null ? "This card is not a member of the stokvel." : needsJoin ? (name ? `${name} signs the constitution of The Q4 Stokvel.` : "Type your name first.") : proposal ? describeProposal(proposal, s.state.contributionCents, shownName, nameOf) : "Nothing to sign right now.";

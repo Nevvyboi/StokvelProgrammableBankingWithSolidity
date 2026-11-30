@@ -55,7 +55,7 @@ export function ConstitutionPage({ text, state, events }: { text: string; state:
               </div>
               <div className="font-mono mt-1 flex justify-between text-[12px] text-ink/50">
                 <span>
-                  member {m.number} · card {m.name}
+                  seat {m.number}
                 </span>
                 <span>{ev ? short(ev.txHash, 6) : ""}</span>
               </div>
