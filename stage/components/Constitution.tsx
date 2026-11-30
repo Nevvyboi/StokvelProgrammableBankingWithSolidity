@@ -44,7 +44,7 @@ export function ConstitutionPage({ text, state, events }: { text: string; state:
                 {joined ? (
                   <>
                     <Patch colour={m.colour} seed={`member:${m.number}`} size={40} base="#e9e4d8" />
-                    <span className="font-display min-w-0 truncate text-[34px] font-medium italic leading-none" style={{ color: m.colour }} title={displayName(m.memberId, state)}>
+                    <span className="font-display min-w-0 truncate pr-1.5 text-[34px] font-medium italic leading-none" style={{ color: m.colour }} title={displayName(m.memberId, state)}>
                       {displayName(m.memberId, state)}
                     </span>
                     <span className="ml-auto shrink-0 pb-1 text-[15px] font-medium text-success">✓ signed</span>
