@@ -10,6 +10,7 @@ import type { Config } from "./config.js";
 import type { ContributionLoop } from "./loops/contributions.js";
 import type { Transaction } from "./investec/types.js";
 import type { InvestecClient } from "./investec/client.js";
+import { cleanName } from "./names.js";
 
 /** BigInts don't survive JSON.stringify; the admin routes return loop results that carry them. */
 const safe = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x)));
@@ -74,10 +75,14 @@ export function createHttpApp(d: HttpDeps) {
 
   // ---------------------------------------------------------- gasless signatures
   app.post("/join", async (c) => {
-    const { signature } = (await c.req.json()) as { signature: Hex };
+    const { name: raw, signature } = (await c.req.json()) as { name?: string; signature: Hex };
+    // the phone signed exactly this string; tidying it here would break the signature, so a name
+    // that isn't already clean is refused rather than changed
+    const name = typeof raw === "string" ? raw : "";
+    if (!name || cleanName(name) !== name) return c.json({ ok: false, error: "BadName" }, 400);
     try {
-      const hash = await contract.write.joinBySig([signature]);
-      feed.push({ kind: "vote", title: "Member joined", detail: "signed the constitution", hash });
+      const hash = await contract.write.joinBySig([name, signature]);
+      feed.push({ kind: "vote", title: `${name} joined`, detail: "signed the constitution", hash });
       return c.json({ ok: true, hash });
     } catch (err) {
       const text = errorText(err);

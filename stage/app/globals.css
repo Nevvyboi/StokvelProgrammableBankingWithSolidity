@@ -193,6 +193,46 @@ body {
   to { opacity: 1; transform: none; }
 }
 .sig-pop { animation: sig-pop 450ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* the six names on the pop-up arrive one after another, like a roll call */
+.name-in { animation: sig-in 600ms ease-out both; }
 @media (prefers-reduced-motion: reduce) {
-  .sig-in, .sig-pop { animation: none; }
+  .sig-in, .sig-pop, .name-in { animation: none; }
+}
+
+/* ---------------------------------------------------------------- the phone: /sign */
+.seat-card {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 18px 40px -18px color-mix(in oklab, var(--seat) 55%, transparent);
+}
+/* the typed name being printed onto the card: each change settles in like ink */
+@keyframes card-ink {
+  from { opacity: 0.35; filter: blur(2px); }
+  to { opacity: 1; filter: none; }
+}
+.card-ink { animation: card-ink 260ms ease-out; }
+/* a rubber stamp coming down on the card */
+@keyframes stamp-land {
+  0% { opacity: 0; transform: rotate(-4deg) scale(1.6); }
+  60% { opacity: 1; transform: rotate(-4deg) scale(0.96); }
+  100% { opacity: 0.94; transform: rotate(-4deg) scale(1); }
+}
+.stamp-land { animation: stamp-land 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* hold to sign: the seat's colour fills the button, and the label turns ink where it has */
+.hold { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.hold::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: var(--fill);
+  background: var(--seat);
+}
+.hold-fill { clip-path: inset(0 calc(100% - var(--fill)) 0 0); }
+.name-field { caret-color: var(--seat); }
+.name-field:focus { border-color: var(--seat); }
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.rise-in { animation: rise-in 380ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .card-ink, .stamp-land, .rise-in { animation: none; }
 }

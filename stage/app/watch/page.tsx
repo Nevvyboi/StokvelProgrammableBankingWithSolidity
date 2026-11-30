@@ -1,17 +1,17 @@
 "use client";
 
 import { useStage } from "@/lib/useStage";
-import { MEMBERS, formatRands, short } from "@/lib/members";
+import { MEMBERS, displayName, formatRands, short } from "@/lib/members";
 import { explorerTx, explorerAddress } from "@/lib/config";
 import { Patch } from "@/lib/quilt";
 import { QuiltWall } from "@/components/QuiltWall";
 
-function describe(name: string, args: Record<string, unknown>): string {
-  const who = (k = "memberId") => (args[k] !== undefined ? (MEMBERS[Number(args[k])]?.name ?? `member ${args[k]}`) : "");
+function describe(name: string, args: Record<string, unknown>, nameOf: (memberId: number) => string): string {
+  const who = (k = "memberId") => (args[k] !== undefined ? nameOf(Number(args[k])) : "");
   const rands = (k: string) => formatRands(BigInt(args[k] as bigint));
   switch (name) {
     case "MemberJoined":
-      return `${who()} signed the constitution`;
+      return typeof args.name === "string" && args.name ? `${args.name} signed the constitution (card ${MEMBERS[Number(args.memberId)]?.number ?? ""})` : `${who()} signed the constitution`;
     case "ContributionRecorded":
       return `${who()} paid ${rands("cents")}`;
     case "ReservesPosted":
@@ -82,7 +82,7 @@ export default function Watch() {
                     <td className="w-9">
                       <Patch colour={info.colour} seed={`member:${info.number}`} size={26} />
                     </td>
-                    <td className="font-display font-medium">{info.name}</td>
+                    <td className="font-display font-medium">{displayName(m.memberId, s.state)}</td>
                     <td className="margin-note text-xs" style={{ color: info.colour }}>
                       {next ? "← next payout" : ""}
                     </td>
@@ -113,7 +113,7 @@ export default function Watch() {
                     <tr key={`${e.txHash}:${e.logIndex}`}>
                       <td className="font-mono w-14 align-top text-xs text-muted">#{e.blockNumber.toString()}</td>
                       <td>
-                        <div>{describe(e.name, e.args)}</div>
+                        <div>{describe(e.name, e.args, (id) => displayName(id, s.state))}</div>
                         <div className="font-mono text-[11px] text-muted">
                           {e.name} ·{" "}
                           {link ? (

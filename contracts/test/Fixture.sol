@@ -29,7 +29,7 @@ abstract contract Fixture is Test {
 
     bytes32 private constant RESERVES_TYPEHASH = keccak256("Reserves(uint256 cents,uint64 at)");
     bytes32 private constant VOTE_TYPEHASH = keccak256("Vote(uint256 proposalId,uint256 nonce)");
-    bytes32 private constant JOIN_TYPEHASH = keccak256("Join(string constitution)");
+    bytes32 private constant JOIN_TYPEHASH = keccak256("Join(string constitution,string name)");
 
     function setUp() public virtual {
         vm.warp(1_800_000_000);
@@ -111,8 +111,8 @@ abstract contract Fixture is Test {
         return sign(pk, digest(verifying, keccak256(abi.encode(VOTE_TYPEHASH, proposalId, nonce))));
     }
 
-    function signJoin(address verifying, uint256 pk) internal view returns (bytes memory) {
-        return sign(pk, digest(verifying, keccak256(abi.encode(JOIN_TYPEHASH, CONSTITUTION))));
+    function signJoin(address verifying, uint256 pk, string memory name) internal view returns (bytes memory) {
+        return sign(pk, digest(verifying, keccak256(abi.encode(JOIN_TYPEHASH, CONSTITUTION, keccak256(bytes(name))))));
     }
 
     // ------------------------------------------------------------ flow helpers

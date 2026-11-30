@@ -14,6 +14,40 @@ export function member(memberId: number | bigint): MemberInfo {
   return MEMBERS[id] ?? { memberId: id, number: String(id + 1).padStart(2, "0"), name: `Member ${id + 1}`, colour: "#8A96AD" };
 }
 
+const HIDDEN_KEY = "stokvel:hidden-names";
+
+/** Members whose typed name the presenter has taken off this screen (run sheet: hide 03). */
+export function hiddenNames(): Set<number> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]") as number[]);
+  } catch {
+    return new Set();
+  }
+}
+
+export function setHiddenName(memberId: number, hidden: boolean) {
+  const set = hiddenNames();
+  if (hidden) set.add(memberId);
+  else set.delete(memberId);
+  try {
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify([...set]));
+  } catch {
+    // private window: the hide just doesn't survive a reload
+  }
+}
+
+/**
+ * The name to show for a member: what they typed on their phone when they signed the constitution
+ * (stored on chain, signed by their card), or the card's printed name until they have. The
+ * presenter can hide a typed name from this screen, and the card's name comes back.
+ */
+export function displayName(memberId: number | bigint, state?: { members?: { name?: string }[] } | null): string {
+  const id = Number(memberId);
+  const typed = state?.members?.[id]?.name;
+  if (typed && !(typeof window !== "undefined" && hiddenNames().has(id))) return typed;
+  return member(id).name;
+}
+
 export function formatRands(cents: bigint | number | string): string {
   const c = BigInt(cents);
   const neg = c < 0n;

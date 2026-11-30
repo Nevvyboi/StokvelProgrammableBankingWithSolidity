@@ -364,7 +364,7 @@ def build(theme: str, out: Path):
 
     # 7 demo 1
     s = d.slide(7)
-    d.divider(s, 1, "The committee", "Six volunteers, six cards, six phones, one constitution. Nobody types a name in: the chain knows each member from a signature.")
+    d.divider(s, 1, "The committee", "Six volunteers, six cards, six phones, one constitution. Each of you types your name, and your card signs it with the rules: the chain writes down who you are.")
 
     # 8 demo 2
     s = d.slide(8)

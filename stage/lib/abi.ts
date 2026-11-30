@@ -324,6 +324,11 @@ export const stokvelAbi = [
     "name": "joinBySig",
     "inputs": [
       {
+        "name": "name",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
         "name": "sig",
         "type": "bytes",
         "internalType": "bytes"
@@ -389,6 +394,25 @@ export const stokvelAbi = [
         "name": "paidCents",
         "type": "uint128",
         "internalType": "uint128"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "nameOf",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "string",
+        "internalType": "string"
       }
     ],
     "stateMutability": "view"
@@ -936,6 +960,12 @@ export const stokvelAbi = [
         "type": "address",
         "indexed": false,
         "internalType": "address"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
       }
     ],
     "anonymous": false
@@ -1250,6 +1280,11 @@ export const stokvelAbi = [
   {
     "type": "error",
     "name": "BadConfig",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "BadName",
     "inputs": []
   },
   {

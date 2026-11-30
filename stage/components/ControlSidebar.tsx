@@ -5,7 +5,8 @@ import { toHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { loadStageConfig } from "@/lib/config";
 import { FOCUS, type Focus } from "@/lib/focus";
-import { MEMBERS, formatRands } from "@/lib/members";
+import { MEMBERS, formatRands, setHiddenName } from "@/lib/members";
+import { cleanName } from "@/lib/names";
 import { anvilMember, nonceOf, relayerPost, signJoin, signVote } from "@/lib/signing";
 import type { useStage } from "@/lib/useStage";
 import { REHEARSAL_STANDINS, RUN_ORDER } from "@/lib/runOrder";
@@ -126,12 +127,12 @@ export function ControlSidebar({
       return { ok: false, text: String(err).split("\n")[0]! };
     }
   };
-  const signAs = async (k: CardKey, what: "join" | { proposalId: bigint }): Promise<Result> => {
+  const signAs = async (k: CardKey, what: { join: string } | { proposalId: bigint }): Promise<Result> => {
     if (!cfg) return { ok: false, text: "no config yet" };
     const account = privateKeyToAccount(k.privateKey);
-    if (what === "join") {
+    if ("join" in what) {
       const text = (await fetch("/api/constitution").then((r) => r.json())).text as string;
-      return relayer("/join", { signature: await signJoin(account, cfg, text) });
+      return relayer("/join", { name: what.join, signature: await signJoin(account, cfg, text, what.join) });
     }
     const nonce = await nonceOf(cfg, account.address);
     return relayer("/votes", { proposalId: what.proposalId.toString(), nonce: nonce.toString(), signature: await signVote(account, cfg, what.proposalId, nonce) });
@@ -145,7 +146,8 @@ export function ControlSidebar({
   const chainOnly = cfg?.chainId !== 31337;
   const member = (word?: string) => {
     const w = (word ?? "").toLowerCase();
-    return w ? MEMBERS.find((m) => m.name.toLowerCase() === w || m.number === w.padStart(2, "0")) : undefined;
+    // the card's printed name, its number, or the name its volunteer typed
+    return w ? MEMBERS.find((m) => m.name.toLowerCase() === w || m.number === w.padStart(2, "0") || st?.members[m.memberId]?.name.toLowerCase() === w) : undefined;
   };
   const rands = (word: string | undefined, fallbackCents: number) => {
     const n = word ? Number(word.replace(/^r/i, "").replace(/,/g, "")) : NaN;
@@ -256,12 +258,35 @@ export function ControlSidebar({
     },
     {
       words: "join <name|all>",
-      about: "sign the constitution as a member (rehearsal; on the night, phones)",
-      calls: (a) => [`${a[0] === "all" ? "6 × " : ""}sign Join, POST /relayer/join  → joinBySig()`],
+      about: "sign the constitution as a member (rehearsal; on the night, phones). Add \"as nevin\" to sign with a typed name",
+      calls: (a) => [`${a[0] === "all" ? "6 × " : ""}sign Join(constitution, name), POST /relayer/join  → joinBySig(name, sig)`],
       run: async (a) => {
         if (!members.length) return noKeys;
+        const asAt = a.indexOf("as");
+        // the run sheet lowercases what it reads, so give the name its capitals back
+        const typed = asAt > 0 ? cleanName(a.slice(asAt + 1).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")) : "";
         const who = a[0] === "all" ? members : members.filter((k) => k.label === member(a[0])?.number);
-        return each(who, (k) => signAs(k, "join"));
+        return each(who, (k) => signAs(k, { join: typed || MEMBERS[k.memberId!]?.name || k.name }));
+      },
+    },
+    {
+      words: "hide <name|number|all>",
+      about: "take a typed name off this screen (it stays on chain); the card's name shows instead",
+      calls: () => [],
+      run: async (a) => {
+        const ids = a[0] === "all" ? MEMBERS.map((m) => m.memberId) : [member(a[0])?.memberId].filter((x): x is number => x !== undefined);
+        ids.forEach((id) => setHiddenName(id, true));
+        return ids.length ? { ok: true, text: `hidden on this screen: ${ids.map((i) => MEMBERS[i]!.number).join(", ")}` } : { ok: false, text: "nobody matched" };
+      },
+    },
+    {
+      words: "unhide <name|number|all>",
+      about: "show a typed name again",
+      calls: () => [],
+      run: async (a) => {
+        const ids = a[0] === "all" ? MEMBERS.map((m) => m.memberId) : [member(a[0])?.memberId].filter((x): x is number => x !== undefined);
+        ids.forEach((id) => setHiddenName(id, false));
+        return ids.length ? { ok: true, text: `showing typed names again: ${ids.map((i) => MEMBERS[i]!.number).join(", ")}` } : { ok: false, text: "nobody matched" };
       },
     },
     {

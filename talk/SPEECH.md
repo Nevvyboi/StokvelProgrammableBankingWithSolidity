@@ -19,7 +19,8 @@ or Esc. Good
 moments: 3 while the committee signs in, 1 when the R3 lands, 2 for FROZEN.
 
 The safety line, said once, out loud, before the first demo: "Everything you see tonight is a
-simulated bank and a private test chain. There is no real money here and no real person's data."
+simulated bank and a private test chain. There is no real money here. The only real thing is the
+name you choose to type, so make it a first name or a nickname. The chain is wiped tonight."
 
 ---
 
@@ -155,12 +156,12 @@ nobody can quietly rewrite. A treasurer's book, kept in public.
 Right. Volunteers. I need six people who are prepared to be in a stokvel with strangers for
 twenty minutes.
 
-*Hand out the cards as they come up. Read the names off the cards: Lerato, Thabo, Aisha, Johan,
-Priya, Sipho. Give each person their number.*
+*Hand out the cards as they come up. Give each person their number: card 01 to 06.*
 
 Before anything moves: everything you see tonight is a simulated bank and a private test chain.
-There is no real money here and no real person's data. These names are made up. These keys are
-worth nothing. Treat the card like cash anyway, because that's the habit we're teaching.
+There is no real money here. These keys are worth nothing. Treat the card like cash anyway,
+because that's the habit we're teaching. In a moment you'll type a name. Make it a first name or
+a nickname, something you're happy to see on a projector. The chain is wiped tonight.
 
 *Turn to the projector.*
 
@@ -176,31 +177,89 @@ else.
 Committee, take out your phones. Turn your card over and point your camera at the QR on the
 back. Tap the link it offers.
 
-`Volunteers' phones: each opens /sign holding their card. Lerato's slip says "Lerato signs the
-constitution of The Q4 Stokvel."`
+`Volunteers' phones: each opens /sign and shows their own card, in their seat's colour, and asks
+"What should the club call you?" As they type, the name is printed onto the card on screen.`
 
-Lerato, read me what your phone says.
+The card in your hand is a seat in the club. The front says Lerato, or Thabo: that's just the
+seat's name until somebody sits in it. Type yours.
 
-*She reads it.*
+*Walk to card 01.*
 
-Look at the sentence. Not a hex string. English. That's what her card is signing, and the
-contract only accepts it because that card is member one. Press Sign.
+Read me what your phone says now.
 
-*Wait for Lerato's name to land on her signature line.*
+*She reads it: "Nevin agrees to the seven rules of The Q4 Stokvel." (Whatever she typed.)*
 
-And there she is, on her line. Signed. Nobody typed her name in. The chain knows her
-from the signature. Everybody else on the committee: Sign.
+Look at the sentence. Your name and the rules, in English. Not a hex string. That sentence is
+exactly what your card is about to sign: the rules and your name, together, in one signature.
+Press and hold Sign. It fills up in your colour; let go early and nothing happens. A signature
+should be a decision, not a stray tap.
 
-*The other five land in a few seconds. Talk over it. If a phone won't scan, that card goes to
-the signing station at the side. The sixth signature brings up "Everyone has signed the
-constitution". Let it sit for a beat.*
+*Wait for her name to land on line 01. Point at it.*
 
-★ Six strangers, one set of rules, and every signature their own. That's a stokvel.
+★ There's your name, on line one. I didn't type it in. My server didn't type it in. Your card
+signed it, and the contract wrote it down. From now on, that's who you are in this club, and
+nobody can change it. Not even me.
+
+Everybody else on the committee: type your name, and hold Sign.
+
+*The other five land in a few seconds, each name on its own line in its member's colour. Talk
+over it. If a phone won't scan, that card goes to the signing station at the side: the station
+asks for the name too. The sixth signature brings up "Everyone has signed the constitution" with
+all six names arriving one after another. Let it sit for a beat.*
+
+★ Six strangers, six names, one set of rules, and every signature their own. That's a stokvel.
 
 `Run sheet: zoom all`
 
 While they sign, everybody else: scan the QR on the screen. That's the audience page. Read only,
-the same record the projector shows, live on your phone.
+the same record the projector shows, live on your phone. You'll see each name arrive there too.
+
+### What just happened, in one breath (say this if the room looks lost)
+
+Your phone held your card's key. It wrote one sentence, "this person agrees to these rules",
+and signed it with that key, the way you'd sign a paper form. It sent only the signature to my
+server, which passed it to the contract. The contract checked the signature belongs to one of
+the six cards, wrote your name next to that seat, and the projector read it back from the chain.
+My server carried the envelope. It couldn't open it or change the name inside.
+
+### Under the hood (for the engineers, or for Q&A)
+
+1. **The QR.** It's a link to `/sign` with the card's private key after the `#`. Browsers never
+   send the part after `#` to a server, and the page wipes it from the address bar at once. The
+   key stays on the phone, in memory, until the signature is made.
+2. **The message.** The page builds an EIP-712 typed message, `Join(string constitution, string
+   name)`, under the domain "Stokvel", version 1, this chain's id and this contract's address.
+   The domain means the signature can't be replayed against another contract or another chain.
+3. **The signature.** The phone signs it with the card's key (secp256k1, the same as any
+   Ethereum wallet). Only the name and the 65-byte signature leave the phone.
+4. **The relayer.** It pays the gas and calls `joinBySig(name, signature)`. It can't swap the
+   name: a different name is a different message, so the signature recovers to some other
+   address, which isn't a member, and the contract refuses it. There's a test for exactly that.
+5. **The contract.** It rebuilds the message from the constitution fingerprint it was deployed
+   with plus the name it was given, recovers the signer from the signature, checks it is one of
+   the six cards and hasn't signed before, stores `nameOf[member] = name`, and emits
+   `MemberJoined(member, card, name)`.
+6. **The screens.** The projector and every phone on `/watch` read `nameOf` and the event from
+   the chain every two seconds. The name on the screen is read back from the chain, not from my
+   server.
+7. **The rules for names.** 1 to 20 characters, tidied on the phone (no markup, no control
+   characters), checked again by the relayer, and the contract refuses anything empty or over 32
+   bytes. Gas for a short name is a few thousand more than before.
+8. **DEMO 8 pays this off.** The name belongs to the member, not the card. When Sipho's stolen
+   card is replaced, the new card is still him, with the same name, and it can't sign the
+   constitution again to pick another one.
+
+### Presenter notes
+
+- Somebody types something you don't want on the projector: `hide 03` in the run sheet. The
+  projector shows the seat's name instead (`unhide 03` brings it back). It stays on the chain
+  until the nightly reset; the audience page still shows it, so say "that one's between you and
+  the chain" and move on.
+- From here on the script calls people by the seat names (Aisha in DEMO 2, Sipho in DEMO 8). Use
+  the name on the board instead. The run sheet takes either: `swipe 03 87`, `swipe aisha 87`, or
+  the name they typed.
+- Rehearsing alone: `join all` signs every seat with its own name; `join 03 as nevin` signs one
+  seat with a typed name.
 
 ---
 
@@ -419,7 +478,7 @@ a forty-message argument. Here it's a signature.
 
 *Turn to the volunteers.*
 
-Any four of you: scan your card again, read the sentence, press Sign.
+Any four of you: scan your card again, read the sentence, hold Approve.
 
 *As the first phone shows the slip:*
 
