@@ -11,6 +11,7 @@ import { FeedPanel } from "@/components/FeedPanel";
 import { QuiltWall } from "@/components/QuiltWall";
 import { ControlSidebar } from "@/components/ControlSidebar";
 import { ConstitutionPage, SignedPopup } from "@/components/Constitution";
+import { ProposalCard, useActiveProposal } from "@/components/ProposalCard";
 
 // the board is laid out once, for a 1080p projector, and scaled to whatever window it's in, so a
 // laptop screen or a smaller window shows all of it, smaller, instead of cutting the bottom off
@@ -63,6 +64,7 @@ function Dashboard() {
     setFallback(fromUrl || stored);
   }, [params]);
   const s = useStage({ fallback });
+  const vote = useActiveProposal(s.state);
   const fit = useFit();
 
   // the constitution: its text for the page, and the moment the sixth member signs it. Only a
@@ -160,7 +162,7 @@ function Dashboard() {
               {focus === "roster" && s.state && (
                 <Zoomed z={2.7}>
                   <section className="page">
-                    <Roster state={s.state} />
+                    <Roster state={s.state} events={s.events} />
                   </section>
                 </Zoomed>
               )}
@@ -194,9 +196,15 @@ function Dashboard() {
           ) : (
             <>
               <div className="grid min-h-0 flex-1 grid-cols-[5fr_7fr] gap-12 overflow-hidden">
-                <div {...zoomable("bank")} className="min-h-0 cursor-zoom-in overflow-hidden">
-                  <BankPanel bank={s.bank} up={s.relayerUp} mode={s.cfg?.mode ?? "mock"} />
-                </div>
+                {vote && s.state ? (
+                  <div className="min-h-0 overflow-hidden">
+                    <ProposalCard state={s.state} events={s.events} proposal={vote.proposal} applied={vote.applied} />
+                  </div>
+                ) : (
+                  <div {...zoomable("bank")} className="min-h-0 cursor-zoom-in overflow-hidden">
+                    <BankPanel bank={s.bank} up={s.relayerUp} mode={s.cfg?.mode ?? "mock"} />
+                  </div>
+                )}
 
                 <section className="page flex min-h-0 flex-col overflow-hidden">
                   <div className="running-head">
@@ -216,7 +224,7 @@ function Dashboard() {
                         </div>
                       </div>
                       <div {...zoomable("roster")} className="mt-4 cursor-zoom-in">
-                        <Roster state={s.state} />
+                        <Roster state={s.state} events={s.events} />
                       </div>
                       <div {...zoomable("quilt")} className="mt-auto cursor-zoom-in pt-3">
                         <div className="mb-2 flex items-baseline justify-between text-sm text-muted">

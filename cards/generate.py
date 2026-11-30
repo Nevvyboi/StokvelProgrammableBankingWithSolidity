@@ -57,6 +57,14 @@ MEMBERS = [
     ("05", "Priya", "#B388EB", 5),
     ("06", "Sipho", "#E9C46A", 6),
 ]
+SEATS = {number for number, _, _, _ in MEMBERS}
+
+
+def seat_label(number: str, name: str) -> str:
+    """What a card shows as its name: "Seat 01" for the six member cards, the card's own name otherwise."""
+    return f"Seat {number}" if number in SEATS else name
+
+
 SPARES = [
     ("06b", "Spare card", "#E9C46A", "Replaces card 06 after a RotateKey vote"),
     ("07", "Spare card", "#8A96AD", "Unassigned. Voted in when a member needs it"),
@@ -211,8 +219,10 @@ def card_front(c: canvas.Canvas, x: float, y: float, number: str, name: str, col
     c.drawString(x + strip + 21 * mm, y + CARD_H - 13 * mm, "investec developer community, q4 2026")
 
     c.setFillColor(PAPER)
-    c.setFont("GroteskBold", 20 if len(name) < 8 else 16)
-    c.drawString(x + strip + 4 * mm, y + 15 * mm, name)
+    # a member card is a seat, not a person: the volunteer types their own name on stage
+    shown = seat_label(number, name)
+    c.setFont("GroteskBold", 20 if len(shown) < 8 else 16)
+    c.drawString(x + strip + 4 * mm, y + 15 * mm, shown)
     c.setFillColor(colour)
     c.setFont("Grotesk", 11)
     c.drawRightString(x + CARD_W - 5 * mm, y + CARD_H - 9.5 * mm, number)
@@ -245,7 +255,7 @@ def card_back(c: canvas.Canvas, x: float, y: float, number: str, name: str, colo
     tx = x + 6 * mm + size + 5 * mm
     c.setFillColor(BG)
     c.setFont("GroteskBold", 10)
-    c.drawString(tx, y + CARD_H - 10 * mm, f"{number}  {name}")
+    c.drawString(tx, y + CARD_H - 10 * mm, seat_label(number, name) if number in SEATS else f"{number}  {name}")
     c.setFont("Grotesk", 7)
     c.drawString(tx, y + CARD_H - 14.5 * mm, "Scan with your phone camera" if phone else "Scan at the signing station")
     c.drawString(tx, y + CARD_H - 18 * mm, "then type your name")

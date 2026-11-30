@@ -11,6 +11,7 @@ import type { ContributionLoop } from "./loops/contributions.js";
 import type { Transaction } from "./investec/types.js";
 import type { InvestecClient } from "./investec/client.js";
 import { cleanName } from "./names.js";
+import { formatRands, parseReference, randsToCents, stableTxId } from "./investec/reference.js";
 
 /** BigInts don't survive JSON.stringify; the admin routes return loop results that carry them. */
 const safe = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x)));
@@ -148,6 +149,7 @@ export function createHttpApp(d: HttpDeps) {
   });
 
   // ---------------------------------------------------------- presenter admin
+  const v1Replays = new Map<string, number>(); // bank payment id -> times V1 has recorded it
   const admin = new Hono();
   admin.post("/tick", async (c) => {
     // attest first, then try to close: after "skip to month end" the last attestation is a month
@@ -177,8 +179,29 @@ export function createHttpApp(d: HttpDeps) {
   /** DEMO 5 on demand: push a transaction to the contract again, choosing V1 or V2. */
   admin.post("/replay", async (c) => {
     const b = (await c.req.json()) as { transaction: Transaction; target?: "v1" | "v2" };
-    const target = b.target === "v1" && d.contractV1 ? d.contractV1 : contract;
-    return c.json({ result: await d.contributions.record(b.transaction, { via: "webhook", target }) });
+    const v1 = b.target === "v1" && d.contractV1 ? d.contractV1 : null;
+    const target = v1 ?? contract;
+    const result = await d.contributions.record(b.transaction, { via: "webhook", target });
+    if (v1 && result === "recorded") {
+      // V1 has no seen[] check, so the second replay of the same bank payment lands as well. Say so
+      // on the projector: the room sees V1's total for that member next to what the bank received.
+      const id = stableTxId(b.transaction);
+      const times = (v1Replays.get(id) ?? 0) + 1;
+      v1Replays.set(id, times);
+      const memberId = parseReference(b.transaction.description);
+      if (times >= 2 && memberId !== null) {
+        // the write has been sent, not mined: wait for the next block before reading V1 back
+        const start = await d.publicClient.getBlockNumber();
+        for (let i = 0; i < 20 && (await d.publicClient.getBlockNumber()) <= start; i++) await new Promise((r) => setTimeout(r, 300));
+        const round = await v1.read.round();
+        const v1Paid = await v1.read.paidInRound([round, memberId]);
+        const bank = randsToCents(b.transaction.amount);
+        const seat = String(memberId + 1).padStart(2, "0");
+        const text = `CountedTwice(seat ${seat}: V1 says ${formatRands(v1Paid)} this month, the bank received ${formatRands(bank)})`;
+        feed.push({ kind: "bank->chain", title: "V1 counted it twice", detail: text, error: text });
+      }
+    }
+    return c.json({ result });
   });
 
   /** DEMO "kill the server": exit, and let the launcher's restart loop bring a fresh process up. */

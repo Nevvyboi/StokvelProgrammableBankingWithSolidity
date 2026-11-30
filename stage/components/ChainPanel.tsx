@@ -53,7 +53,9 @@ export function Reconciliation({ state, events }: { state: ChainState; events: S
 }
 
 /** The roster: six numbered rows in rotation order, with the month's stamp on each. */
-export function Roster({ state, compact = false }: { state: ChainState; compact?: boolean }) {
+export function Roster({ state, events = [], compact = false }: { state: ChainState; events?: StokvelEvent[]; compact?: boolean }) {
+  // seats whose card the committee replaced (DEMO 8): the member and the name stay, the card changed
+  const rotated = new Set(events.filter((e) => e.name === "KeyRotated").map((e) => Number(e.args.memberId)));
   return (
     <table className={`ledger roster ${compact ? "text-base" : "text-[1.25rem]"}`}>
       <tbody>
@@ -71,6 +73,7 @@ export function Roster({ state, compact = false }: { state: ChainState; compact?
               <td className="font-display font-medium">
                 {displayName(m.memberId, state)}
                 {m.joined ? <span className="ml-2 text-sm font-normal text-success">✓ signed in</span> : <span className="ml-2 text-sm font-normal text-muted">not signed</span>}
+                {rotated.has(m.memberId) && <span className="stamp soft ml-2 align-middle text-xs text-paper">new card</span>}
               </td>
               <td className="margin-note" style={{ color: info.colour }}>
                 {next ? "← this month's payout" : ""}

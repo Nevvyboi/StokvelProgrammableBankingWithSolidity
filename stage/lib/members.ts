@@ -36,6 +36,11 @@ export function setHiddenName(memberId: number, hidden: boolean) {
   }
 }
 
+/** A seat before anyone has named it. The printed cards say the same: "Seat 03". */
+export function seatLabel(memberId: number | bigint): string {
+  return `Seat ${member(memberId).number}`;
+}
+
 /**
  * The name to show for a member: what they typed on their phone when they signed the constitution
  * (stored on chain, signed by their card), or the card's printed name until they have. The
@@ -45,7 +50,7 @@ export function displayName(memberId: number | bigint, state?: { members?: { nam
   const id = Number(memberId);
   const typed = state?.members?.[id]?.name;
   if (typed && !(typeof window !== "undefined" && hiddenNames().has(id))) return typed;
-  return member(id).name;
+  return seatLabel(id);
 }
 
 export function formatRands(cents: bigint | number | string): string {

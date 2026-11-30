@@ -23,7 +23,7 @@ export type BankState = {
   at: number;
 };
 
-export type Alarm = { kind: "ReservesShort" | "AlreadyRecorded" | "Refused"; title: string; detail: string; at: number };
+export type Alarm = { kind: "ReservesShort" | "AlreadyRecorded" | "CountedTwice" | "Refused"; title: string; detail: string; at: number };
 
 export type Stage = {
   cfg: StageConfig | null;
@@ -141,7 +141,7 @@ export function useStage(opts: { poll?: number; fallback?: boolean } = {}): Stag
           // only a fresh refusal raises the alarm; a reload must not replay an old one
           const bad = [...f].reverse().find((i) => raisesAlarm(i) && i.at > Date.now() - 20_000);
           if (bad) {
-            const kind: Alarm["kind"] = bad.error!.startsWith("ReservesShort") ? "ReservesShort" : bad.error!.startsWith("AlreadyRecorded") ? "AlreadyRecorded" : "Refused";
+            const kind: Alarm["kind"] = bad.error!.startsWith("ReservesShort") ? "ReservesShort" : bad.error!.startsWith("AlreadyRecorded") ? "AlreadyRecorded" : bad.error!.startsWith("CountedTwice") ? "CountedTwice" : "Refused";
             setAlarm({ kind, title: bad.title, detail: bad.error!, at: Date.now() });
           }
         }

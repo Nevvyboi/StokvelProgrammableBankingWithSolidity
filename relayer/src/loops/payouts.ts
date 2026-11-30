@@ -107,7 +107,7 @@ export function createPayoutLoop(o: {
     const amount = centsToRandString(cents);
     // the name the member typed when they signed the constitution, if they have
     const chosen = await o.contract.read.nameOf([memberId]).catch(() => "");
-    const shown = chosen || member.name;
+    const shown = chosen || `seat ${String(memberId + 1).padStart(2, "0")}`;
     const myReference = `Stokvel payout to ${shown}`.slice(0, 40);
     const theirReference = `Stokvel round ${round + 1n}`.slice(0, 40);
 
