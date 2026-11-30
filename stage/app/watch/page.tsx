@@ -5,6 +5,7 @@ import { MEMBERS, displayName, formatRands, short } from "@/lib/members";
 import { explorerTx, explorerAddress } from "@/lib/config";
 import { Patch } from "@/lib/quilt";
 import { QuiltWall } from "@/components/QuiltWall";
+import { reconcile } from "@/lib/chain";
 
 function describe(name: string, args: Record<string, unknown>, nameOf: (memberId: number) => string): string {
   const who = (k = "memberId") => (args[k] !== undefined ? nameOf(Number(args[k])) : "");
@@ -64,7 +65,7 @@ export default function Watch() {
           <section className="mt-6">
             <div className="text-sm text-muted">Pot, round {(s.state.round + 1n).toString()}</div>
             <div className="font-display tnum text-5xl font-medium tracking-tight">{formatRands(s.state.pot)}</div>
-            <div className={`mt-1 text-sm ${!s.state.fresh ? "text-muted" : s.state.reservesCents < s.state.pot + s.state.unsettled ? "text-danger" : "text-success"}`}>
+            <div className={`mt-1 text-sm ${{ stale: "text-muted", checking: "text-muted", short: "text-danger", covered: "text-success" }[reconcile(s.state, s.events)]}`}>
               bank attested {formatRands(s.state.reservesCents)}
               {s.state.fresh ? "" : " (stale)"}
             </div>

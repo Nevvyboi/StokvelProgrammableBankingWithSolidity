@@ -132,3 +132,25 @@ export async function recentBlocks(client: PublicClient, n: number): Promise<Blo
   return blocks.map((b) => ({ number: b.number, timestamp: Number(b.timestamp), txCount: b.transactions.length, hash: b.hash }));
 }
 
+
+export type Verdict = "stale" | "covered" | "checking" | "short";
+
+/**
+ * The reconciliation verdict. The attestor re-signs the bank balance every 20 seconds, so for a
+ * moment after money arrives the club is owed more than the last signed balance. That is not a
+ * shortfall: if the bank covered everything the club was owed when it was last signed, and the gap
+ * is only money recorded since, the verdict is "checking" until the next signature. A real theft
+ * shows as "short", because the signature itself comes out below what was owed at that moment.
+ */
+export function reconcile(state: ChainState, events: StokvelEvent[]): Verdict {
+  if (!state.fresh) return "stale";
+  const owed = state.pot + state.unsettled;
+  const held = state.reservesCents;
+  if (held >= owed) return "covered";
+  const last = [...events].reverse().find((e) => e.name === "ReservesPosted");
+  if (last && last.args.owed !== undefined) {
+    const owedThen = BigInt(last.args.owed as bigint | string);
+    if (held >= owedThen && owed > owedThen) return "checking";
+  }
+  return "short";
+}
