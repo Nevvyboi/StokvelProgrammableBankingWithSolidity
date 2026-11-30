@@ -181,6 +181,14 @@ body {
 .alarm {
   animation: alarm-field 1.4s ease-in-out infinite;
 }
+/* DEMO 5's V1: not a refusal but a bug, so amber rather than red */
+@keyframes alarm-amber-field {
+  0%, 100% { background: #8a5a0e; }
+  50% { background: #a66d12; }
+}
+.alarm-amber {
+  animation: alarm-amber-field 1.4s ease-in-out infinite;
+}
 
 /* the constitution: a signature arriving on its line, and the pop-up when the sixth lands */
 @keyframes sig-in {
