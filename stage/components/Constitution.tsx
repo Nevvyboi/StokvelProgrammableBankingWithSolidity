@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChainState, StokvelEvent } from "@/lib/chain";
-import { MEMBERS, short } from "@/lib/members";
+import { MEMBERS, displayName, short } from "@/lib/members";
 import { Patch } from "@/lib/quilt";
 
 /** The constitution's text, split into its title and its numbered rules. */
@@ -44,10 +44,10 @@ export function ConstitutionPage({ text, state, events }: { text: string; state:
                 {joined ? (
                   <>
                     <Patch colour={m.colour} seed={`member:${m.number}`} size={40} base="#e9e4d8" />
-                    <span className="font-display text-[34px] font-medium italic leading-none" style={{ color: m.colour }}>
-                      {m.name}
+                    <span className="font-display min-w-0 truncate text-[34px] font-medium italic leading-none" style={{ color: m.colour }} title={displayName(m.memberId, state)}>
+                      {displayName(m.memberId, state)}
                     </span>
-                    <span className="ml-auto pb-1 text-[15px] font-medium text-success">✓ signed</span>
+                    <span className="ml-auto shrink-0 pb-1 text-[15px] font-medium text-success">✓ signed</span>
                   </>
                 ) : (
                   <span className="pb-1 text-[15px] text-ink/40">awaiting signature</span>
@@ -55,7 +55,7 @@ export function ConstitutionPage({ text, state, events }: { text: string; state:
               </div>
               <div className="font-mono mt-1 flex justify-between text-[12px] text-ink/50">
                 <span>
-                  member {m.number} · {m.name}
+                  member {m.number} · card {m.name}
                 </span>
                 <span>{ev ? short(ev.txHash, 6) : ""}</span>
               </div>
@@ -68,7 +68,7 @@ export function ConstitutionPage({ text, state, events }: { text: string; state:
 }
 
 /** The moment the sixth signature lands: the club exists, in everyone's own hand. */
-export function SignedPopup({ onDismiss }: { onDismiss: () => void }) {
+export function SignedPopup({ onDismiss, state }: { onDismiss: () => void; state: ChainState | null }) {
   return (
     <div className="fixed inset-0 z-50 flex cursor-pointer items-center justify-center bg-bg/70 backdrop-blur-sm" onClick={onDismiss} role="status">
       <div className="sig-pop w-[1180px] bg-paper px-16 py-12 text-center text-ink shadow-2xl">
@@ -76,19 +76,19 @@ export function SignedPopup({ onDismiss }: { onDismiss: () => void }) {
           Signed
         </div>
         <div className="font-display mt-8 text-[52px] font-medium leading-tight">Everyone has signed the constitution</div>
-        <div className="mt-3 text-[24px] text-ink/70">All six members of The Q4 Stokvel, each with their own card. Nobody signed for anyone.</div>
-        <div className="mt-10 flex justify-center gap-10">
-          {MEMBERS.map((m) => (
-            <div key={m.number} className="flex flex-col items-center gap-2">
+        <div className="mt-3 text-[24px] text-ink/70">Six people, each with their own card and their own name. Nobody signed for anyone.</div>
+        <div className="mt-10 grid grid-cols-6 gap-6">
+          {MEMBERS.map((m, i) => (
+            <div key={m.number} className="name-in flex min-w-0 flex-col items-center gap-2" style={{ animationDelay: `${i * 140}ms` }}>
               <Patch colour={m.colour} seed={`member:${m.number}`} size={64} base="#e9e4d8" />
-              <div className="font-display text-[26px] font-medium" style={{ color: m.colour }}>
-                {m.name}
+              <div className="font-display w-full break-words text-[26px] font-medium leading-tight" style={{ color: m.colour }}>
+                {displayName(m.memberId, state)}
               </div>
               <div className="font-mono text-[13px] text-ink/50">member {m.number}</div>
             </div>
           ))}
         </div>
-        <div className="font-mono mt-10 text-[14px] text-ink/50">the club's rules now live where nobody can quietly rewrite them</div>
+        <div className="font-mono mt-10 text-[14px] text-ink/50">the rules and these six names now live where nobody can quietly rewrite them</div>
       </div>
     </div>
   );

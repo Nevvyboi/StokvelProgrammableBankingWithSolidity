@@ -281,27 +281,46 @@ contract StokvelTest is Fixture {
 
     function test_joinBySig_happyPath() public {
         vm.expectEmit(true, true, true, true);
-        emit IStokvel.MemberJoined(2, memberKey[2]);
+        emit IStokvel.MemberJoined(2, memberKey[2], "Nevin");
         vm.prank(stranger); // gasless: anyone can carry the signature
-        s.joinBySig(signJoin(address(s), memberPk[2]));
+        s.joinBySig("Nevin", signJoin(address(s), memberPk[2], "Nevin"));
         assertTrue(s.joined(2));
+        assertEq(s.nameOf(2), "Nevin");
     }
 
     function test_joinBySig_revertsAlreadyJoined() public {
-        s.joinBySig(signJoin(address(s), memberPk[2]));
+        s.joinBySig("Nevin", signJoin(address(s), memberPk[2], "Nevin"));
         vm.expectRevert(abi.encodeWithSelector(IStokvel.AlreadyJoined.selector, uint8(2)));
-        s.joinBySig(signJoin(address(s), memberPk[2]));
+        s.joinBySig("Someone else", signJoin(address(s), memberPk[2], "Someone else"));
+        assertEq(s.nameOf(2), "Nevin");
     }
 
     function test_joinBySig_revertsNotMember() public {
         uint256 thiefPk = 0xBAD;
         vm.expectRevert(abi.encodeWithSelector(IStokvel.NotMember.selector, vm.addr(thiefPk)));
-        s.joinBySig(signJoin(address(s), thiefPk));
+        s.joinBySig("Thief", signJoin(address(s), thiefPk, "Thief"));
     }
 
     function test_joinBySig_revertsBadSignature() public {
         vm.expectRevert(IStokvel.BadSignature.selector);
-        s.joinBySig(hex"deadbeef");
+        s.joinBySig("Nevin", hex"deadbeef");
+    }
+
+    /// The relayer carries the signature but cannot change the name: a different name is a
+    /// different message, so the signature recovers to some other address, which is not a member.
+    function test_joinBySig_relayerCannotSwapTheName() public {
+        bytes memory sig = signJoin(address(s), memberPk[2], "Nevin");
+        vm.expectRevert();
+        s.joinBySig("Mallory", sig);
+        assertFalse(s.joined(2));
+    }
+
+    function test_joinBySig_revertsEmptyOrLongName() public {
+        vm.expectRevert(IStokvel.BadName.selector);
+        s.joinBySig("", signJoin(address(s), memberPk[2], ""));
+        string memory long = "abcdefghijklmnopqrstuvwxyz1234567"; // 33 bytes
+        vm.expectRevert(IStokvel.BadName.selector);
+        s.joinBySig(long, signJoin(address(s), memberPk[2], long));
     }
 
     // ------------------------------------------------------------ views

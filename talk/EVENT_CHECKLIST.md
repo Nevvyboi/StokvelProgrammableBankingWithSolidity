@@ -49,8 +49,9 @@
 
 Said once, out loud, before DEMO 1, every time:
 
-> "Everything you see tonight is the Investec sandbox and a test network. There is no real money
-> here and no real person's data."
+> "Everything you see tonight is a simulated bank and a private test chain. There is no real money
+> here. The only real thing is the name you choose to type, so make it a first name or a
+> nickname. The chain is wiped tonight."
 
 ## Timeline for the day
 

@@ -116,7 +116,7 @@ function Dashboard() {
       <div style={{ width: W, height: H, transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.k})`, transformOrigin: "top left" }}>
         <main className="flex h-full flex-col overflow-hidden px-10 pb-5 pt-6">
           <Alarm alarm={s.alarm} onDismiss={s.dismissAlarm} />
-          {allSigned && <SignedPopup onDismiss={() => setAllSigned(false)} />}
+          {allSigned && <SignedPopup state={s.state} onDismiss={() => setAllSigned(false)} />}
 
           <header className="flex items-end justify-between pb-4">
             <div className="flex items-baseline gap-5">

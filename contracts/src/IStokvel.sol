@@ -32,7 +32,7 @@ interface IStokvel {
     }
 
     /// @notice A member signed the constitution.
-    event MemberJoined(uint8 indexed memberId, address key);
+    event MemberJoined(uint8 indexed memberId, address key, string name);
     /// @notice A bank credit was recorded against a member for the current round.
     event ContributionRecorded(
         uint256 indexed round, uint8 indexed memberId, uint128 cents, bytes32 investecRef
@@ -72,6 +72,7 @@ interface IStokvel {
     error WrongBeneficiary(uint256 round, uint8 memberId);
     error BadSignature();
     error AlreadyJoined(uint8 memberId);
+    error BadName();
     error BadNonce(uint256 expected, uint256 got);
     error AlreadyVoted(uint256 proposalId, uint8 memberId);
     error UnknownProposal(uint256 proposalId);
@@ -101,8 +102,9 @@ interface IStokvel {
     /// @param beneficiaryId Must hash to the member's registered beneficiaryHash.
     function confirmPayout(uint256 closedRound, bytes32 beneficiaryId, bytes32 investecRef) external;
 
-    /// @notice Gasless signature of the constitution, EIP-712 `Join(string constitution)`.
-    function joinBySig(bytes calldata sig) external;
+    /// @notice Gasless signature of the constitution and the name the member chose, EIP-712
+    /// `Join(string constitution,string name)`. The name is 1 to 32 bytes and is stored on chain.
+    function joinBySig(string calldata name, bytes calldata sig) external;
 
     /// @notice Open a governance proposal. Members or the relayer.
     function propose(Kind kind, uint256 value, uint8 memberId, address newAddr) external returns (uint256 id);

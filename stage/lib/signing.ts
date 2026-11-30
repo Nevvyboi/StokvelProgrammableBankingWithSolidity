@@ -34,12 +34,15 @@ export const TYPES = {
     { name: "proposalId", type: "uint256" },
     { name: "nonce", type: "uint256" },
   ],
-  Join: [{ name: "constitution", type: "string" }],
+  Join: [
+    { name: "constitution", type: "string" },
+    { name: "name", type: "string" },
+  ],
 } as const;
 
 /** The EIP-712 message in plain English, the way the signing station shows it. */
-export function describeProposal(p: ProposalState, currentContribution: bigint, signerName: string): string {
-  const who = MEMBERS[p.memberId]?.name ?? `member ${p.memberId + 1}`;
+export function describeProposal(p: ProposalState, currentContribution: bigint, signerName: string, nameOf: (memberId: number) => string = (id) => MEMBERS[id]?.name ?? `member ${id + 1}`): string {
+  const who = nameOf(p.memberId);
   switch (p.kind) {
     case 0: {
       const verb = p.value > currentContribution ? "raise" : "lower";
@@ -60,8 +63,9 @@ export async function signVote(account: { signTypedData: PrivateKeyAccount["sign
   return account.signTypedData({ domain: domainFor(cfg), types: TYPES, primaryType: "Vote", message: { proposalId, nonce } });
 }
 
-export async function signJoin(account: { signTypedData: PrivateKeyAccount["signTypedData"] }, cfg: StageConfig, constitution: string) {
-  return account.signTypedData({ domain: domainFor(cfg), types: TYPES, primaryType: "Join", message: { constitution } });
+/** The constitution and the name the member typed, signed together: the relayer can't change either. */
+export async function signJoin(account: { signTypedData: PrivateKeyAccount["signTypedData"] }, cfg: StageConfig, constitution: string, name: string) {
+  return account.signTypedData({ domain: domainFor(cfg), types: TYPES, primaryType: "Join", message: { constitution, name } });
 }
 
 export async function relayerPost(cfg: StageConfig, path: string, body: unknown): Promise<{ ok: boolean; error?: string; hash?: string; proposalId?: string }> {

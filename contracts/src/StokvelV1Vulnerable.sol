@@ -33,13 +33,14 @@ contract StokvelV1Vulnerable is IStokvel, EIP712 {
 
     bytes32 private constant RESERVES_TYPEHASH = keccak256("Reserves(uint256 cents,uint64 at)");
     bytes32 private constant VOTE_TYPEHASH = keccak256("Vote(uint256 proposalId,uint256 nonce)");
-    bytes32 private constant JOIN_TYPEHASH = keccak256("Join(string constitution)");
+    bytes32 private constant JOIN_TYPEHASH = keccak256("Join(string constitution,string name)");
 
     Member[] public members;
     mapping(address => uint256) public idOf; // memberId + 1, so 0 means not a member
     mapping(bytes32 => bool) public seen;
     mapping(address => uint256) public nonces;
     mapping(uint8 => bool) public joined;
+    mapping(uint8 => string) public nameOf; // what each member typed on their phone when they signed
 
     address public relayer;
     address public attestor;
@@ -170,13 +171,18 @@ contract StokvelV1Vulnerable is IStokvel, EIP712 {
 
     // ---------------------------------------------------------------- the committee
 
-    function joinBySig(bytes calldata sig) external {
-        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(JOIN_TYPEHASH, constitutionHash)));
+    function joinBySig(string calldata name, bytes calldata sig) external {
+        // the card signs the name together with the constitution, so nobody else can choose it
+        uint256 len = bytes(name).length;
+        if (len == 0 || len > 32) revert BadName();
+        bytes32 digest =
+            _hashTypedDataV4(keccak256(abi.encode(JOIN_TYPEHASH, constitutionHash, keccak256(bytes(name)))));
         address signer = _recover(digest, sig);
         uint8 memberId = _memberIdOf(signer);
         if (joined[memberId]) revert AlreadyJoined(memberId);
         joined[memberId] = true;
-        emit MemberJoined(memberId, signer);
+        nameOf[memberId] = name;
+        emit MemberJoined(memberId, signer, name);
     }
 
     function propose(Kind kind, uint256 value, uint8 memberId, address newAddr)

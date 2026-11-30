@@ -248,6 +248,8 @@ def card_back(c: canvas.Canvas, x: float, y: float, number: str, name: str, colo
     c.drawString(tx, y + CARD_H - 10 * mm, f"{number}  {name}")
     c.setFont("Grotesk", 7)
     c.drawString(tx, y + CARD_H - 14.5 * mm, "Scan with your phone camera" if phone else "Scan at the signing station")
+    c.drawString(tx, y + CARD_H - 18 * mm, "then type your name")
+    c.drawString(tx, y + CARD_H - 21.5 * mm, "and press Sign.")
 
     c.setFillColor(DANGER)
     c.setFont("InterMedium", 7.2)

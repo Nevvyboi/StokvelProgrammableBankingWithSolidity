@@ -60,7 +60,10 @@ export const types = {
     { name: "proposalId", type: "uint256" },
     { name: "nonce", type: "uint256" },
   ],
-  Join: [{ name: "constitution", type: "string" }],
+  Join: [
+    { name: "constitution", type: "string" },
+    { name: "name", type: "string" },
+  ],
 } as const;
 
 /** Turn a viem revert into the contract's custom error name and args, for logs and the dashboard. */

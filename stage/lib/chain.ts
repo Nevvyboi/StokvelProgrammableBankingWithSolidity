@@ -11,7 +11,7 @@ export type StokvelEvent = {
   at?: number;
 };
 
-export type MemberState = { memberId: number; key: string; paidCents: bigint; paidThisRound: bigint; joined: boolean };
+export type MemberState = { memberId: number; key: string; paidCents: bigint; paidThisRound: bigint; joined: boolean; name: string };
 
 export type ChainState = {
   round: bigint;
@@ -75,12 +75,13 @@ export async function readState(client: PublicClient, address: `0x${string}`): P
   const n = Number(memberCount);
   const members = await Promise.all(
     Array.from({ length: n }, async (_, i) => {
-      const [m, paidThisRound, joined] = await Promise.all([
+      const [m, paidThisRound, joined, name] = await Promise.all([
         client.readContract({ ...c, functionName: "members", args: [BigInt(i)] }),
         client.readContract({ ...c, functionName: "paidInRound", args: [round, i] }),
         client.readContract({ ...c, functionName: "joined", args: [i] }),
+        client.readContract({ ...c, functionName: "nameOf", args: [i] }),
       ]);
-      return { memberId: i, key: m[0], paidCents: m[2], paidThisRound, joined };
+      return { memberId: i, key: m[0], paidCents: m[2], paidThisRound, joined, name };
     }),
   );
   const proposals = await Promise.all(
