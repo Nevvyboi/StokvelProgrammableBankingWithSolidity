@@ -5,12 +5,13 @@ import jsQR from "jsqr";
 import { useStage } from "@/lib/useStage";
 import { MEMBERS, displayName } from "@/lib/members";
 import { cleanName } from "@/lib/names";
-import { Patch } from "@/lib/quilt";
+import { HoldToSign, SeatCard, buzz, plainError } from "@/components/SignParts";
 import { accountFromKey, describeProposal, nonceOf, parseCardQr, relayerPost, signJoin, signVote } from "@/lib/signing";
 import type { ProposalState } from "@/lib/chain";
 import { stokvelAbi } from "@/lib/abi";
 
-type Phase = { step: "scan" } | { step: "holding"; address: string; memberId: number | null } | { step: "done"; ok: boolean; text: string; hash?: string };
+type Done = { step: "done"; ok: boolean; kind: "join" | "vote"; memberId: number | null; name: string; text: string; hash?: string };
+type Phase = { step: "scan" } | { step: "holding"; address: string; memberId: number | null } | Done;
 
 /**
  * The signing slip. A volunteer's phone camera opens it straight from the card's QR (the key rides
@@ -157,13 +158,14 @@ export default function Sign() {
         r = await relayerPost(s.cfg, "/votes", { proposalId: proposal!.id.toString(), nonce: nonce.toString(), signature: await signVote(account, s.cfg, proposal!.id, nonce) });
       }
       wipe();
-      const okText = needsJoin
-        ? `Signed. Look up: "${name}" is on the projector now, written there by your card. The key is gone from this page; scan your card again when there's a vote.`
-        : "Signed. The key is gone from this page. Scan your card again when there's a vote.";
-      setPhase({ step: "done", ok: r.ok, text: r.ok ? okText : `Refused: ${r.error}`, hash: r.hash });
+      const kind = needsJoin ? "join" : "vote";
+      const seat = memberInfo?.number ?? "";
+      const okText = kind === "join" ? `Look up at the big screen: line ${seat} is yours now, in your colour. Your card wrote it there.` : "Your vote is in. Watch the count on the big screen.";
+      if (r.ok) buzz(60);
+      setPhase({ step: "done", ok: r.ok, kind, memberId: holding.memberId, name: shownName, text: r.ok ? okText : plainError(r.error), hash: r.hash });
     } catch (err) {
       wipe();
-      setPhase({ step: "done", ok: false, text: String(err).split("\n")[0]! });
+      setPhase({ step: "done", ok: false, kind: needsJoin ? "join" : "vote", memberId: holding.memberId, name: shownName, text: plainError(String(err).split("\n")[0]) });
     } finally {
       setBusy(false);
     }
@@ -175,32 +177,39 @@ export default function Sign() {
     setChosen(null);
   };
 
+  const rules = constitution
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => /^\d+\.\s/.test(l))
+    .map((l) => l.replace(/^\d+\.\s*/, ""));
+  const done = phase.step === "done" ? phase : null;
+  const doneInfo = done && done.memberId !== null ? MEMBERS[done.memberId]! : null;
+  const seatColour = (memberInfo ?? doneInfo)?.colour ?? "#8a96ad";
+  const rotation = (info: { memberId: number } | null) => (info ? `Turn in rotation: ${info.memberId + 1} of 6` : "Not a seat in this club");
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col px-4 pb-10 pt-6 sm:px-8 sm:pt-8">
-      <header className="page">
-        <div className="running-head">
-          <span>
-            <b>Signing station</b> · The Q4 Stokvel
-          </span>
-          <span className="font-mono hidden text-sm sm:inline">keys stay on this screen</span>
-        </div>
+    <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pt-5 sm:max-w-lg" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
+      <header className="flex items-baseline justify-between border-t border-paper/80 pt-2 text-[0.8rem]">
+        <span className="font-display font-medium text-paper">The Q4 Stokvel</span>
+        <span className="font-mono text-muted">the key stays on this phone</span>
       </header>
 
       {phase.step === "scan" && (
-        <section className="mt-10 flex flex-1 flex-col">
-          <h1 className="font-display text-3xl font-medium leading-tight sm:text-5xl">Scan the back of your card with your phone camera.</h1>
-          <p className="mt-4 text-lg text-muted sm:text-xl">Or hold it to the scanner here, which types it in for you, or use the camera below.</p>
-          <div className="mt-10 flex flex-col gap-6">
+        <section className="rise-in flex flex-1 flex-col pt-12">
+          <h1 className="font-display text-[2.4rem] font-medium leading-[1.05] tracking-[-0.01em]">Scan the back of your card.</h1>
+          <p className="mt-4 text-[1.05rem] leading-relaxed text-muted">Point your phone camera at the QR code and tap the link it shows. At the signing station, hold the card to the scanner.</p>
+          <div className="mt-10 flex flex-col gap-5">
             {camera ? (
-              <video ref={videoRef} className="w-full max-w-md border border-line" muted playsInline />
+              <video ref={videoRef} className="aspect-square w-full rounded-2xl border border-line object-cover" muted playsInline />
             ) : (
-              <button className="w-fit border border-text px-6 py-3 text-lg hover:bg-surface" onClick={() => setCamera(true)}>
-                Use the camera
+              <button className="font-display h-14 w-full rounded-full border border-paper text-lg font-medium text-paper outline-none focus-visible:ring-2 focus-visible:ring-paper" onClick={() => setCamera(true)}>
+                Scan with this screen&apos;s camera
               </button>
             )}
             <input
-              className="w-full max-w-md border-b border-line bg-transparent py-2 font-mono text-sm text-muted outline-none placeholder:text-muted/60"
+              className="w-full border-b border-line bg-transparent py-2 font-mono text-[0.8rem] text-muted outline-none placeholder:text-muted/60 focus:border-muted"
               placeholder="or paste stokvel:v1:0x… and press Enter"
+              aria-label="Card code"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   const key = parseCardQr((e.target as HTMLInputElement).value);
@@ -214,91 +223,117 @@ export default function Sign() {
       )}
 
       {holding && (
-        <section className="mt-6 flex flex-1 flex-col sm:mt-8">
-          {/* the slip */}
-          <div className="bg-paper px-5 py-6 text-ink sm:px-10 sm:py-9">
-            <div className="flex flex-wrap items-center gap-4 border-b border-ink/20 pb-5 sm:gap-5">
-              {memberInfo ? (
-                <>
-                  <Patch colour={memberInfo.colour} seed={`member:${memberInfo.number}`} size={64} base="#e9e4d8" />
-                  <div>
-                    <div className="font-mono text-sm text-ink/60">
-                      member {memberInfo.number} · card {memberInfo.name}
-                    </div>
-                    <div className={`font-display text-4xl font-medium ${needsJoin && !name ? "text-ink/35" : ""}`}>{shownName}</div>
-                  </div>
-                </>
-              ) : (
-                <div>
-                  <div className="font-mono text-sm text-danger">unknown card</div>
-                  <div className="font-display text-4xl font-medium text-danger">Not a member</div>
+        <section className="rise-in flex flex-1 flex-col pt-6">
+          <SeatCard
+            info={memberInfo}
+            name={memberInfo ? shownName : "Unknown card"}
+            printed={!!memberInfo && (!needsJoin || !!name)}
+            line={rotation(memberInfo)}
+            mark={memberInfo ? null : { text: "Not a member", tone: "danger" }}
+          />
+
+          {!memberInfo && (
+            <div className="mt-8">
+              <h2 className="font-display text-[1.9rem] font-medium leading-tight">This card isn&apos;t in the club.</h2>
+              <p className="mt-3 text-[1.05rem] leading-relaxed text-muted">If it was stolen, the members have already moved its seat to a new card. It can&apos;t sign anything.</p>
+            </div>
+          )}
+
+          {memberInfo && needsJoin && (
+            <label className="mt-8 block">
+              <span className="font-display text-[1.35rem] font-medium leading-snug">What should the club call you?</span>
+              <input
+                autoFocus
+                value={typed}
+                maxLength={20}
+                onChange={(e) => setTyped(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+                placeholder="Your first name"
+                autoComplete="given-name"
+                autoCapitalize="words"
+                spellCheck={false}
+                enterKeyHint="done"
+                className="name-field font-display mt-3 w-full border-b-2 border-line bg-transparent pb-2 text-[2rem] font-medium text-paper outline-none placeholder:text-muted/50"
+                style={{ "--seat": memberInfo.colour } as React.CSSProperties}
+              />
+              <span className="mt-2 block text-[0.9rem] text-muted">A first name or a nickname. It goes up on the big screen, in your colour.</span>
+            </label>
+          )}
+
+          {memberInfo && (
+            <div className="mt-8 border-l-2 pl-4" style={{ borderColor: memberInfo.colour }}>
+              <div className="text-[0.8rem] uppercase tracking-[0.14em] text-muted">{needsJoin ? "You are signing" : proposal ? "The club is voting" : "Nothing to sign"}</div>
+              <p className={`font-display mt-2 text-[1.45rem] font-medium leading-snug ${needsJoin && !name ? "text-muted" : "text-paper"}`}>
+                {needsJoin ? (name ? `${name} agrees to the seven rules of The Q4 Stokvel.` : "Type your name, then sign.") : message || "Reading the contract…"}
+              </p>
+              {needsJoin && rules.length > 0 && (
+                <details className="group mt-3">
+                  <summary className="cursor-pointer list-none text-[0.95rem] text-paper/80 underline decoration-line underline-offset-4">Read the seven rules</summary>
+                  <ol className="mt-3 space-y-2 text-[0.92rem] leading-relaxed text-muted">
+                    {rules.map((r, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span className="font-display w-4 shrink-0 text-paper/60">{i + 1}</span>
+                        <span>{r}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+              {!needsJoin && proposal && <div className="font-mono mt-3 text-[0.75rem] text-muted">{proposal.yes} of 6 have signed · 4 carries it</div>}
+              {!needsJoin && !proposal && <p className="mt-2 text-[1rem] text-muted">Keep your card. You&apos;ll scan it again when the club votes.</p>}
+              {!needsJoin && memberInfo && openProposals.length > 1 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {openProposals.map((p) => (
+                    <button key={p.id.toString()} onClick={() => setChosen(p.id)} className={`rounded-full border px-3 py-1 font-mono text-[0.8rem] ${proposal?.id === p.id ? "border-paper bg-paper text-ink" : "border-line text-muted"}`}>
+                      vote #{p.id.toString()}
+                    </button>
+                  ))}
                 </div>
               )}
-              <div className="font-mono w-full break-all text-xs text-ink/50 sm:ml-auto sm:w-auto">{holding.address}</div>
             </div>
+          )}
 
-            {!needsJoin && memberInfo && openProposals.length > 1 && (
-              <div className="mt-5 flex flex-wrap gap-2">
-                {openProposals.map((p) => (
-                  <button key={p.id.toString()} onClick={() => setChosen(p.id)} className={`border px-3 py-1 font-mono text-sm ${proposal?.id === p.id ? "border-ink bg-ink text-paper" : "border-ink/30 text-ink/70"}`}>
-                    #{p.id.toString()}
-                  </button>
-                ))}
-              </div>
+          <div className="mt-auto flex flex-col gap-3 pt-10">
+            {memberInfo && (needsJoin || proposal) && (
+              <>
+                <HoldToSign label={needsJoin ? "Hold to sign" : "Hold to approve"} busyLabel="Signing…" colour={memberInfo.colour} busy={busy} disabled={!canSign} onSign={sign} />
+                <div className="font-mono text-center text-[0.68rem] text-muted/80">{needsJoin ? "signs Join(constitution, name) with your card's key" : "signs Vote(proposal, nonce) with your card's key"}</div>
+              </>
             )}
-
-            {needsJoin && memberInfo && (
-              <label className="mt-7 block">
-                <span className="text-sm text-ink/60">Your name, as the club will know you (a first name or a nickname)</span>
-                <input
-                  autoFocus
-                  value={typed}
-                  maxLength={20}
-                  onChange={(e) => setTyped(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && canSign && sign()}
-                  placeholder={memberInfo.name}
-                  autoComplete="off"
-                  autoCapitalize="words"
-                  enterKeyHint="done"
-                  className="font-display mt-2 w-full border-b-2 border-ink/50 bg-transparent pb-1 text-[1.9rem] font-medium text-ink outline-none placeholder:text-ink/25 focus:border-ink sm:text-[2.6rem]"
-                />
-              </label>
-            )}
-
-            <div className="mt-7 text-sm text-ink/60">You are signing</div>
-            <div className="font-display mt-2 text-[1.9rem] font-medium leading-tight sm:text-[2.6rem]">{message || "Reading the contract…"}</div>
-            {needsJoin && name && (
-              <div className="font-mono mt-5 text-sm text-ink/60">EIP-712 · Join(constitution, name &quot;{name}&quot;) · stored on chain with your signature</div>
-            )}
-            {proposal && !needsJoin && (
-              <div className="font-mono mt-5 text-sm text-ink/60">
-                EIP-712 · Vote(proposalId {proposal.id.toString()}, nonce next) · {proposal.yes} of 6 have signed
-              </div>
-            )}
-            <div className="mt-10 flex items-end gap-4">
-              <div className="flex-1 border-b border-ink/40 pb-1 text-sm text-ink/50">signature</div>
-            </div>
-          </div>
-
-          <div className="mt-6 flex gap-3 sm:gap-4">
-            <button onClick={sign} disabled={!canSign} className="font-display flex-1 bg-text py-5 text-3xl font-medium text-ink disabled:opacity-30 sm:py-6 sm:text-4xl">
-              {busy ? "Signing…" : "Sign"}
-            </button>
-            <button onClick={reset} className="border border-line px-5 text-lg text-muted hover:border-text sm:px-8 sm:text-xl">
-              Cancel
+            <button onClick={reset} className="h-12 text-[1rem] text-muted outline-none focus-visible:text-paper">
+              {memberInfo && (needsJoin || proposal) ? "Cancel" : "Done"}
             </button>
           </div>
         </section>
       )}
 
-      {phase.step === "done" && (
-        <section className="mt-10 flex flex-1 flex-col items-start">
-          <div className={`stamp text-5xl sm:text-6xl ${phase.ok ? "text-success" : "text-danger"}`}>{phase.ok ? "Signed" : "Refused"}</div>
-          <p className="mt-8 max-w-2xl text-xl sm:text-2xl">{phase.text}</p>
-          {phase.hash && <p className="font-mono mt-3 break-all text-sm text-muted">{phase.hash}</p>}
-          <button onClick={reset} className="mt-10 border border-text px-8 py-4 text-xl hover:bg-surface">
-            Next card
-          </button>
+      {done && (
+        <section className="rise-in flex flex-1 flex-col pt-6">
+          <SeatCard
+            info={doneInfo}
+            name={done.name || "Unknown card"}
+            printed
+            line={done.ok ? (done.kind === "join" ? "Signed the constitution" : "Voted") : rotation(doneInfo)}
+            mark={{ text: done.ok ? (done.kind === "join" ? "Signed" : "Voted") : "Refused", tone: done.ok ? "seat" : "danger" }}
+          />
+          <h2 className="font-display mt-8 text-[2.1rem] font-medium leading-tight">
+            {done.ok ? (done.kind === "join" ? `You're in, ${done.name}.` : `Counted, ${done.name}.`) : "Not signed."}
+          </h2>
+          <p className="mt-3 text-[1.1rem] leading-relaxed text-muted">{done.text}</p>
+          {done.hash && (
+            <div className="mt-6">
+              <div className="text-[0.75rem] uppercase tracking-[0.14em] text-muted">Receipt on the chain</div>
+              <div className="font-mono mt-1 break-all text-[0.78rem] leading-relaxed" style={{ color: seatColour }}>
+                {done.hash}
+              </div>
+            </div>
+          )}
+          <div className="mt-auto pt-10">
+            <p className="mb-4 text-center text-[0.9rem] text-muted">The key is gone from this page.</p>
+            <button onClick={reset} className="font-display h-14 w-full rounded-full border border-paper text-lg font-medium text-paper outline-none focus-visible:ring-2 focus-visible:ring-paper">
+              Done
+            </button>
+          </div>
         </section>
       )}
     </main>
