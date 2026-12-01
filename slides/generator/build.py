@@ -305,26 +305,36 @@ def build(theme: str, out: Path):
         d.patch(s, 10.6, 0.9 + i * 0.95, 0.9, col, f"member:{num}:hero")
         d.patch(s, 11.6, 0.9 + i * 0.95, 0.9, col, f"member:{num}")
 
-    # 2 hook
+    # 2 the problem, explained: how a stokvel works, and where it breaks
     s = d.slide(2)
-    d.running_head(s, "A group chat, December", "fictional · this chat and its names are made up")
-    bubbles = [("Guys, where's December's money?", True), ("Guys?", True), ("…", False)]
-    y = 1.6
-    for i, (msg, face) in enumerate(bubbles):
-        w = 7.0 if i == 0 else 2.2
-        d.rect(s, MX, y, w, 0.9, fill=t["paper"], shape=MSO_SHAPE.ROUNDED_RECTANGLE)
-        d.text(s, MX + 0.3, y + 0.17, w - (1.4 if i == 0 else 0.6), 0.6, msg, size=24, colour=t["ink"], anchor=MSO_ANCHOR.MIDDLE, wrap=False)
-        if i == 0:
-            # a neutral face, drawn, so it renders everywhere
-            fx = MX + w - 0.85
-            d.rect(s, fx, y + 0.2, 0.5, 0.5, line=t["ink"], weight=2, shape=MSO_SHAPE.OVAL)
-            d.rect(s, fx + 0.13, y + 0.36, 0.07, 0.07, fill=t["ink"], shape=MSO_SHAPE.OVAL)
-            d.rect(s, fx + 0.30, y + 0.36, 0.07, 0.07, fill=t["ink"], shape=MSO_SHAPE.OVAL)
-            d.rule(s, fx + 0.13, y + 0.55, 0.24, t["ink"], 2)
-        d.text(s, MX + 0.1, y + 0.95, 3, 0.3, ["Priya · 09:41", "Priya · 09:58", "Thabo is typing"][i], size=11, font=MONO, colour=t["muted"])
-        y += 1.45
-    d.text(s, 8.6, 2.2, 4.0, 2.5, [[("Every stokvel has this thread.", {"font": DISPLAY, "size": 34})]], spacing=1.1)
-    d.text(s, 8.6, 4.0, 4.0, 1.5, "One spreadsheet, one banking app, one person.", size=20, colour=t["muted"])
+    d.running_head(s, "The problem", "what a stokvel is, and where it breaks")
+    d.text(s, MX, 1.35, 5.8, 0.4, "How it works", size=14, font=MONO, colour=t["muted"])
+    steps = [
+        ("01", "Six members each pay R5,000 into the club, every month."),
+        ("02", "Each month one member takes the whole pot: R30,000."),
+        ("03", "They take turns, in an order agreed up front."),
+    ]
+    for i, (num, line) in enumerate(steps):
+        y = 1.85 + i * 1.12
+        d.text(s, MX, y, 0.9, 0.8, [[(num, {"font": DISPLAY, "size": 30, "colour": t["primary"]})]])
+        d.text(s, MX + 0.95, y + 0.05, 4.9, 1.0, line, size=21, spacing=1.15)
+    for i, (num, _, col) in enumerate(MEMBERS):
+        d.patch(s, MX + 0.95 + i * 0.62, 5.35, 0.48, col, f"member:{num}")
+
+    rx = 7.35
+    d.rect(s, rx - 0.4, 1.4, 0.02, 4.5, fill=t["rule"])
+    d.text(s, rx, 1.35, 5.2, 0.4, "Where it breaks", size=14, font=MONO, colour=t["danger"])
+    breaks = [
+        "One person holds the money.",
+        "One person keeps the book.",
+        "Nobody else can see either.",
+    ]
+    for i, line in enumerate(breaks):
+        y = 1.9 + i * 0.85
+        d.rect(s, rx, y + 0.17, 0.12, 0.12, fill=t["danger"])
+        d.text(s, rx + 0.35, y, 5.2, 0.7, line, size=21, spacing=1.15)
+    d.text(s, rx, 4.75, 5.3, 1.3, [[("So when the pot comes up short, there's nothing to check.", {"font": DISPLAY, "size": 24})]], spacing=1.15)
+    d.footer(s, "Only a message in the group: \u201cGuys, where's December's money?\u201d")
 
     # 3 scale
     s = d.slide(3)

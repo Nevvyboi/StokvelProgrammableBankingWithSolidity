@@ -43,25 +43,24 @@ Smart Contract*.
 
 ---
 
-## 2 · 0:30 · Hook
+## 2 · 0:30 · The problem
 
-*Slide shows the fictional WhatsApp thread. Read it in the voice of someone who's been holding
-that question in for a week.*
+*Slide: how a stokvel works on the left, where it breaks on the right.*
 
-"Guys. Where's December's money."
+Quick explainer, for anyone who hasn't been in one. A stokvel is a savings club. Say six of us.
+Every month each of us puts in five thousand rand. Every month one of us takes the whole pot,
+thirty thousand, in an order we agreed up front. After six months, everybody has had their turn.
+It works because we trust each other.
 
-*Beat.*
+*Point at the right-hand side.*
 
-"Guys?"
+Here's where it breaks. One person holds the money: in practice it sits in the treasurer's own
+account. One person keeps the book: who paid what lives in the treasurer's spreadsheet. And
+nobody else can see either of them.
 
-*Beat.*
-
-That little face at the end. Every South African knows that face.
-
-★ If you have ever been in a stokvel, or your mother has, or your aunt runs one, you know exactly
-what happened here. Somebody has a spreadsheet. Somebody has the banking app. Somebody's cousin
-needed a small loan in November. And now it's December, and the question in the group has no
-answer.
+★ So when the pot comes up short, there's nothing to check. Just a message in the group:
+"Guys, where's December's money?" If you have ever been in a stokvel, or your mother has, or
+your aunt runs one, you know exactly what happens next.
 
 *✂️ Show of hands. Skip this if you are tight on time.*
 
