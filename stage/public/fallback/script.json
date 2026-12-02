@@ -3,13 +3,13 @@
     "title": "DEMO 1: the committee signs",
     "payload": {
       "feed": [
-        { "seq": 1001, "at": 0, "kind": "vote", "title": "Member joined", "detail": "Priya signed the constitution", "hash": "0xfa11back0000000000000000000000000000000000000000000000000000001" },
-        { "seq": 1002, "at": 0, "kind": "vote", "title": "Member joined", "detail": "Sipho signed the constitution", "hash": "0xfa11back0000000000000000000000000000000000000000000000000000002" }
+        { "seq": 1001, "at": 0, "kind": "vote", "title": "Member joined", "detail": "Seat 05 signed the constitution", "hash": "0xfa11back0000000000000000000000000000000000000000000000000000001" },
+        { "seq": 1002, "at": 0, "kind": "vote", "title": "Member joined", "detail": "Seat 06 signed the constitution", "hash": "0xfa11back0000000000000000000000000000000000000000000000000000002" }
       ]
     }
   },
   {
-    "title": "DEMO 2: Aisha swipes R87, R3 rounds up",
+    "title": "DEMO 2: Seat 03 swipes R87, R3 rounds up",
     "payload": {
       "feed": [
         { "seq": 1003, "at": 0, "kind": "bank->chain", "title": "Contribution recorded", "detail": "STK-03: 300 cents", "hash": "0xfa11back0000000000000000000000000000000000000000000000000000003" }
@@ -25,7 +25,7 @@
           { "type": "CREDIT", "description": "STK-03", "amount": 5000, "transactionDate": "2026-11-23", "uuid": "fb-3", "postedOrder": 99 },
           { "type": "CREDIT", "description": "STK-02", "amount": 5000, "transactionDate": "2026-11-23", "uuid": "fb-4", "postedOrder": 98 },
           { "type": "CREDIT", "description": "STK-01", "amount": 5000, "transactionDate": "2026-11-23", "uuid": "fb-5", "postedOrder": 97 },
-          { "type": "DEBIT", "description": "Stokvel payout to Thabo", "amount": 30000, "transactionDate": "2026-11-23", "uuid": "fb-6", "postedOrder": 96 }
+          { "type": "DEBIT", "description": "Stokvel payout to seat 02", "amount": 30000, "transactionDate": "2026-11-23", "uuid": "fb-6", "postedOrder": 96 }
         ]
       },
       "events": [
@@ -34,7 +34,7 @@
     }
   },
   {
-    "title": "Priya and Sipho pay",
+    "title": "Seat 05 and Seat 06 pay",
     "payload": {
       "feed": [
         { "seq": 1004, "at": 0, "kind": "bank->chain", "title": "Contribution recorded", "detail": "STK-05: 500000 cents", "hash": "0xfa11back0000000000000000000000000000000000000000000000000000004" },
@@ -63,12 +63,12 @@
     }
   },
   {
-    "title": "DEMO 3: month end, Aisha is paid",
+    "title": "DEMO 3: month end, Seat 03 is paid",
     "payload": {
       "feed": [
         { "seq": 1007, "at": 0, "kind": "info", "title": "Clock moved", "detail": "to month end" },
         { "seq": 1008, "at": 0, "kind": "info", "title": "Round closed", "detail": "the pot is due to the next member in rotation", "hash": "0xfa11back0000000000000000000000000000000000000000000000000000007" },
-        { "seq": 1009, "at": 0, "kind": "chain->bank", "title": "Paid Aisha R30,003.00", "detail": "Investec ref UBP0000000031" },
+        { "seq": 1009, "at": 0, "kind": "chain->bank", "title": "Paid seat 03 R30,003.00", "detail": "Investec ref UBP0000000031" },
         { "seq": 1010, "at": 0, "kind": "bank->chain", "title": "Payout settled", "detail": "round 3 confirmed on chain", "hash": "0xfa11back0000000000000000000000000000000000000000000000000000008" }
       ],
       "patch": { "round": "3", "pot": "0", "unsettled": "0", "settledOut": "9000300", "recipient": 3, "reservesCents": "0" },
@@ -77,7 +77,7 @@
         "balance": { "currentBalance": 0, "currency": "ZAR" },
         "at": 0,
         "transactions": [
-          { "type": "DEBIT", "description": "Stokvel payout to Aisha", "amount": 30003, "transactionDate": "2026-12-23", "uuid": "fb-9", "postedOrder": 104 },
+          { "type": "DEBIT", "description": "Stokvel payout to seat 03", "amount": 30003, "transactionDate": "2026-12-23", "uuid": "fb-9", "postedOrder": 104 },
           { "type": "CREDIT", "description": "STK-06", "amount": 5000, "transactionDate": "2026-11-24", "uuid": "fb-8", "postedOrder": 103 },
           { "type": "CREDIT", "description": "STK-05", "amount": 5000, "transactionDate": "2026-11-24", "uuid": "fb-7", "postedOrder": 102 },
           { "type": "CREDIT", "description": "STK-03", "amount": 3, "transactionDate": "2026-11-24", "uuid": "fb-1", "postedOrder": 101 }
@@ -128,23 +128,23 @@
     "payload": {
       "feed": [
         { "seq": 1014, "at": 0, "kind": "vote", "title": "Proposal opened", "detail": "#0 raise the contribution to R6,000" },
-        { "seq": 1015, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Lerato, 1 of 6" },
-        { "seq": 1016, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Thabo, 2 of 6" },
-        { "seq": 1017, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Aisha, 3 of 6" },
-        { "seq": 1018, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Johan, 4 of 6: majority, timelock started" },
+        { "seq": 1015, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Seat 01, 1 of 6" },
+        { "seq": 1016, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Seat 02, 2 of 6" },
+        { "seq": 1017, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Seat 03, 3 of 6" },
+        { "seq": 1018, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Seat 04, 4 of 6: majority, timelock started" },
         { "seq": 1019, "at": 0, "kind": "vote", "title": "Proposal executed", "detail": "contribution is now R6,000" }
       ],
       "patch": { "contributionCents": "600000" }
     }
   },
   {
-    "title": "DEMO 8: Sipho's card is stolen, 06b takes over",
+    "title": "DEMO 8: Seat 06's card is stolen, 06b takes over",
     "payload": {
       "feed": [
-        { "seq": 1020, "at": 0, "kind": "vote", "title": "Proposal opened", "detail": "#1 move Sipho to card 06b" },
-        { "seq": 1021, "at": 0, "kind": "vote", "title": "Proposal executed", "detail": "KeyRotated: 06 Sipho now signs with 06b" },
+        { "seq": 1020, "at": 0, "kind": "vote", "title": "Proposal opened", "detail": "#1 move seat 06 to card 06b" },
+        { "seq": 1021, "at": 0, "kind": "vote", "title": "Proposal executed", "detail": "KeyRotated: seat 06 now signs with 06b" },
         { "seq": 1022, "at": 0, "kind": "refused", "title": "Vote refused", "detail": "the stolen card", "error": "NotMember(0x23618e…1E8f)" },
-        { "seq": 1023, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Sipho, with card 06b" }
+        { "seq": 1023, "at": 0, "kind": "vote", "title": "Vote counted", "detail": "Seat 06, with card 06b" }
       ],
       "alarm": { "kind": "Refused", "title": "Vote refused", "detail": "NotMember(0x23618e…1E8f)" }
     }
