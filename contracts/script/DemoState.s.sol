@@ -81,11 +81,11 @@ contract DemoState is Script {
         string memory payId = string.concat("demo-payout-", vm.toString(closing));
         s.confirmPayout(closing, beneficiaryId(who), keccak256(bytes(payId)));
         vm.stopBroadcast();
-        ledger("DEBIT", payId, cents, string.concat("Stokvel payout to ", NAMES[who]));
+        ledger("DEBIT", payId, cents, string.concat("Stokvel payout to seat 0", vm.toString(uint256(who) + 1)));
         console2.log("round closed and settled, paid to member", who, "cents", cents);
     }
 
-    /// @notice Four of six have paid this month. Priya and Sipho are still to come.
+    /// @notice Four of six have paid this month. Seats 05 and 06 are still to come.
     function midMonth() external {
         vm.startBroadcast(relayerPk);
         for (uint8 i; i < 4; ++i) {

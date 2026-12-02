@@ -654,7 +654,7 @@
         "transactionDate": "2026-11-23",
         "amount": 5000,
         "runningBalance": 20000,
-        "uuid": "demo-current-Johan"
+        "uuid": "demo-current-seat04"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -670,7 +670,7 @@
         "transactionDate": "2026-11-23",
         "amount": 5000,
         "runningBalance": 15000,
-        "uuid": "demo-current-Aisha"
+        "uuid": "demo-current-seat03"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -686,7 +686,7 @@
         "transactionDate": "2026-11-23",
         "amount": 5000,
         "runningBalance": 10000,
-        "uuid": "demo-current-Thabo"
+        "uuid": "demo-current-seat02"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -702,14 +702,14 @@
         "transactionDate": "2026-11-23",
         "amount": 5000,
         "runningBalance": 5000,
-        "uuid": "demo-current-Lerato"
+        "uuid": "demo-current-seat01"
       },
       {
         "accountId": "1111122222333334444455555",
         "type": "DEBIT",
         "transactionType": "Transfer",
         "status": "POSTED",
-        "description": "Stokvel payout to Thabo",
+        "description": "Stokvel payout to seat 02",
         "cardNumber": "",
         "postedOrder": 14,
         "postingDate": "2026-11-23",
@@ -734,7 +734,7 @@
         "transactionDate": "2026-10-24",
         "amount": 5000,
         "runningBalance": 30000,
-        "uuid": "demo-1-Sipho"
+        "uuid": "demo-1-seat06"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -750,7 +750,7 @@
         "transactionDate": "2026-10-24",
         "amount": 5000,
         "runningBalance": 25000,
-        "uuid": "demo-1-Priya"
+        "uuid": "demo-1-seat05"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -766,7 +766,7 @@
         "transactionDate": "2026-10-24",
         "amount": 5000,
         "runningBalance": 20000,
-        "uuid": "demo-1-Johan"
+        "uuid": "demo-1-seat04"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -782,7 +782,7 @@
         "transactionDate": "2026-10-24",
         "amount": 5000,
         "runningBalance": 15000,
-        "uuid": "demo-1-Aisha"
+        "uuid": "demo-1-seat03"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -798,7 +798,7 @@
         "transactionDate": "2026-10-24",
         "amount": 5000,
         "runningBalance": 10000,
-        "uuid": "demo-1-Thabo"
+        "uuid": "demo-1-seat02"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -814,14 +814,14 @@
         "transactionDate": "2026-10-24",
         "amount": 5000,
         "runningBalance": 5000,
-        "uuid": "demo-1-Lerato"
+        "uuid": "demo-1-seat01"
       },
       {
         "accountId": "1111122222333334444455555",
         "type": "DEBIT",
         "transactionType": "Transfer",
         "status": "POSTED",
-        "description": "Stokvel payout to Lerato",
+        "description": "Stokvel payout to seat 01",
         "cardNumber": "",
         "postedOrder": 7,
         "postingDate": "2026-10-24",
@@ -846,7 +846,7 @@
         "transactionDate": "2026-09-24",
         "amount": 5000,
         "runningBalance": 30000,
-        "uuid": "demo-0-Sipho"
+        "uuid": "demo-0-seat06"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -862,7 +862,7 @@
         "transactionDate": "2026-09-24",
         "amount": 5000,
         "runningBalance": 25000,
-        "uuid": "demo-0-Priya"
+        "uuid": "demo-0-seat05"
       },
       {
         "accountId": "1111122222333334444455555",
@@ -878,7 +878,7 @@
         "transactionDate": "2026-09-24",
         "amount": 5000,
         "runningBalance": 20000,
-        "uuid": "demo-0-Johan"
+        "uuid": "demo-0-seat04"
       }
     ],
     "at": 1790268271986
