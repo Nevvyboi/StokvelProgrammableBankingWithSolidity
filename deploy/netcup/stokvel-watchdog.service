@@ -1,0 +1,6 @@
+[Unit]
+Description=Stokvel: restart the chain if it stops making blocks
+
+[Service]
+Type=oneshot
+ExecStart=/opt/stokvel/deploy/netcup/stokvel-watchdog.sh
