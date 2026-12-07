@@ -37,12 +37,42 @@ export async function POST(req: Request) {
     return NextResponse.json(Array.isArray(body) ? out : out[0], { status: 403 });
   }
 
+  // Every phone in the room asks the same questions every two seconds. Answer identical batches
+  // from one upstream call per second, so a full room costs the chain about what one phone does.
+  const key = JSON.stringify(calls.map((c) => [c.method, c.params]));
   try {
-    const r = await fetch(upstreamRpcUrl(), { method: "POST", headers: { "content-type": "application/json" }, body: text, cache: "no-store" });
-    return new NextResponse(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+    const answers = await shared(key, calls);
+    const out = answers.map((a, i) => ({ ...a, id: calls[i].id ?? null }));
+    return NextResponse.json(Array.isArray(body) ? out : out[0]);
   } catch {
     return NextResponse.json({ error: "chain unreachable" }, { status: 502 });
   }
+}
+
+type Answer = { jsonrpc: string; id: unknown; result?: unknown; error?: unknown };
+const TTL_MS = 1000;
+const cache = new Map<string, { at: number; answers: Promise<Answer[]> }>();
+
+function shared(key: string, calls: Call[]): Promise<Answer[]> {
+  const now = Date.now();
+  const hit = cache.get(key);
+  if (hit && now - hit.at < TTL_MS) return hit.answers;
+  const answers = upstream(calls);
+  cache.set(key, { at: now, answers });
+  // a failed call is never served to anyone else
+  answers.catch(() => cache.get(key)?.answers === answers && cache.delete(key));
+  if (cache.size > 500) for (const [k, v] of cache) if (now - v.at >= TTL_MS) cache.delete(k);
+  return answers;
+}
+
+async function upstream(calls: Call[]): Promise<Answer[]> {
+  const numbered = calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c.method, params: c.params ?? [] }));
+  const r = await fetch(upstreamRpcUrl(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(numbered), cache: "no-store" });
+  if (!r.ok) throw new Error(`upstream ${r.status}`);
+  const got = (await r.json()) as Answer[];
+  if (!Array.isArray(got)) throw new Error("upstream answered a batch with one object");
+  const byId = new Map(got.map((a) => [a.id, a]));
+  return numbered.map((c) => byId.get(c.id) ?? { jsonrpc: "2.0", id: c.id, error: { code: -32603, message: "no answer" } });
 }
 
 function allowed(c: Call, ours: Set<string>): boolean {

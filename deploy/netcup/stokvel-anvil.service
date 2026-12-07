@@ -20,7 +20,9 @@ Restart=always
 RestartSec=5
 StateDirectory=stokvel
 # a ceiling, so a runaway chain can only ever take itself down, never the sites beside it
-MemoryMax=700M
+MemoryMax=1500M
+# the box also runs other sites: keep the kernel from picking the chain when memory is tight
+OOMScoreAdjust=-800
 
 NoNewPrivileges=yes
 ProtectSystem=strict
