@@ -104,6 +104,12 @@ export function useStage(opts: { poll?: number; fallback?: boolean } = {}): Stag
       const [s, b] = await Promise.all([readState(client, cfg.stokvel), recentBlocks(client, 8)]);
       setState(s);
       setBlocks(b);
+      // The chain went backwards (restart from a saved state, or the nightly reset).
+      // Read the history again from the start instead of asking for blocks that don't exist yet.
+      if (s.blockNumber < lastBlock.current) {
+        lastBlock.current = -1n;
+        setEvents([]);
+      }
       if (s.blockNumber !== lastBlock.current) {
         const from = lastBlock.current < 0n ? BigInt(cfg.deployedAtBlock) : lastBlock.current + 1n;
         const fresh = await readEvents(client, cfg.stokvel, from);
