@@ -41,6 +41,11 @@ I'm Nevin. I'm a data engineer, I'm doing my MSc at night, and I build things on
 Banking that my friends think are slightly unhinged. Tonight's one is called *The Treasurer Is a
 Smart Contract*.
 
+### Explain it: the tech, in plain words
+
+- A stokvel card here is a printed QR holding a throwaway test key. Whoever holds it can sign as that seat, the same way a signature on paper proves it was you.
+- "Smart contract" just means a small program that lives on a shared ledger. Anyone can read it, and once it's deployed nobody can quietly edit it.
+
 ---
 
 ## 2 · 0:30 · The problem
@@ -67,6 +72,11 @@ your aunt runs one, you know exactly what happens next.
 Quick show of hands. Who here is in a stokvel? Keep them up. Who is in one where you personally
 have never seen the bank statement? *Look around.* Ja. That's the talk.
 
+### Explain it: the tech, in plain words
+
+- The failure is not that people are bad. It's that the money, the book and the rules all sit with one person, and nobody else can check any of them.
+- Everything tonight fixes "nobody can check". The bank stays a normal bank. The book moves somewhere everybody can read and nobody can rewrite.
+
 ---
 
 ## 3 · 1:30 · Scale
@@ -83,6 +93,11 @@ that Thandi is a good person and everybody knows her.
 
 And the thing is, Thandi usually is a good person. That's not the problem. The problem is that
 the whole system only works when she is.
+
+### Explain it: the tech, in plain words
+
+- Source on the slide: NASASA, August last year. Eleven million members, about 810,000 clubs, roughly R50 billion a year.
+- The engineering point: a system this big runs with no audit trail at all. Being able to check is worth more than any new feature.
 
 ---
 
@@ -101,6 +116,11 @@ Now here's what I want you to notice. Investec doesn't sell a stokvel account. F
 Standard Bank does, Nedbank does. Investec doesn't. And I'm going to argue tonight that with
 Programmable Banking, it doesn't need to. Because the interesting bit was never the account.
 The interesting bit is the treasurer.
+
+### Explain it: the tech, in plain words
+
+- In software terms this is a single point of failure: one person does three jobs (ledger, custody, rules) with no log anybody else can read.
+- Programmable Banking lets code drive a normal account: read transactions, make transfers, run code on card swipes. So the "stokvel account" can be any account plus some rules written in code.
 
 ---
 
@@ -124,6 +144,12 @@ And the relayer, the messenger, reads the bank and tells the chain, reads the ch
 bank. It cannot choose who gets paid. It cannot invent a balance. And if it lies, the contract
 catches it, and the members can vote it out.
 
+### Explain it: the tech, in plain words
+
+- Money: an Investec account. It holds every rand. Nothing on the chain holds money.
+- Rules: Stokvel.sol, a Solidity contract. It records who paid, works out whose turn it is, and refuses anything that breaks a rule.
+- Messages: the relayer, a small Node program with two keys. The relayer key records what the bank did. The attestor key signs the balance. Neither key can choose who gets paid, and the members can vote either one out.
+
 ---
 
 ## 6 · 4:30 · Blockchain in 60 seconds
@@ -145,6 +171,12 @@ fool all of them at once.
 
 That's it. That's the whole property we want. Not money. Not tokens. Just a notebook that
 nobody can quietly rewrite. A treasurer's book, kept in public.
+
+### Explain it: the tech, in plain words
+
+- A hash is a fingerprint of some data: change one character and the fingerprint changes completely. Each block carries the fingerprint of the one before it, so editing an old block breaks every block after it.
+- Tonight runs on a local test chain (Anvil), with a public testnet (Base Sepolia) as the online version. Same contract, no real money.
+- The only property we use is "append-only and public". No coins, no speculation.
 
 ---
 
@@ -272,7 +304,7 @@ Aisha, you're going to buy something. R87 at the bakery.
 `Run sheet: swipe aisha 87`
 
 That button runs the actual card code, the file called main.js, the way Investec's card runtime
-would run it. It's about sixty lines, and it's in the repo. After the transaction goes through,
+would run it. It's about a hundred lines, and it's in the repo. After the transaction goes through,
 it rounds the amount up to the next ten rand, so R87 becomes R90, and it transfers the R3
 difference to the stokvel account with a reference. STK dash zero three. Member three.
 
@@ -298,6 +330,12 @@ One honest note, because this is a room that will ask. The bank tonight is a moc
 API, the same calls and the same shapes. The relayer can't tell the difference, and that's the
 test. The repo runs it against the real sandbox too.
 
+### Explain it: the tech, in plain words
+
+- The card runtime calls `afterTransaction` when a swipe goes through (about 15 seconds of budget; `beforeTransaction` only has about 2, too short for a bank login, so it just approves).
+- main.js rounds 8,700 cents up to 9,000 and calls the Investec `transfermultiple` API for the 300-cent difference, with the reference `STK-03`.
+- The relayer polls the account, reads `STK-03` from the description, and calls `recordContribution(3, 300, keccak256(transactionId))`. That hash is how the contract remembers each bank transaction exactly once.
+
 ---
 
 ## 9 · 9:00 · The whole payout rule
@@ -319,6 +357,12 @@ And then the line I care about most.
 ★ The recipient is the round number, modulo six. That's it. There is no function anywhere in
 this contract that takes a recipient as an argument. Nobody can pay themselves. Not the
 treasurer, not me, not the person who deployed it. The order is the order.
+
+### Explain it: the tech, in plain words
+
+- `closeRound` checks three things in order. Reserves signed less than an hour ago, or `ReservesStale`. Reserves at least `pot + unsettled`, or `ReservesShort`. Round time over, or `RoundStillOpen`.
+- Then `recipient = round % members.length`. Round 2 of 6 seats pays seat 2. It's plain arithmetic, so nobody can pick the recipient.
+- It emits `PayoutDue(round, memberId, cents, beneficiaryHash)`. The relayer can only act on that event; it can't make one up.
 
 ---
 
@@ -360,6 +404,12 @@ Payout settled. The pot is zero, and the roster has moved on. Johan is next.
 *Turn to Aisha.*
 
 Congratulations. It's testnet money, but the feeling is real.
+
+### Explain it: the tech, in plain words
+
+- "CHECKING" means new money arrived after the last signed balance. The attestor signs `Reserves(cents, at)` every 20 seconds (5 minutes outside demo mode), and the stamp turns green once the signed balance covers the pot.
+- On the local chain we move the clock forward, so the round can end without waiting a month.
+- Payout path: `PayoutDue`, then Investec `paymultiple` to Aisha's saved beneficiary, then the bank's `PaymentReferenceNumber`, then `confirmPayout(round, beneficiaryId, keccak256(ref))`. The contract only accepts the beneficiary registered for that seat.
 
 ---
 
@@ -405,6 +455,12 @@ money goes missing quietly.
 The money goes back, the next attestation shows it, the round closes. The club moves on. The
 treasurer, we'll deal with later.
 
+### Explain it: the tech, in plain words
+
+- The treasurer can always move money: the Investec account is a normal account, and no code can stop its signatory.
+- What the contract can do is notice. The attestor signs the real balance, R29,000. The club is owed R30,000. `closeRound` reverts with `ReservesShort(held, owed)`, and nothing can be paid out until the balance covers it again.
+- This is "proof of reserves": the chain never holds the money, but it refuses to act while the money isn't there.
+
 ---
 
 ## 12 · 14:00 · DEMO 5: double webhook
@@ -447,6 +503,12 @@ just had to be stopped.
 Investec transaction. It's what makes the contract's memory of the bank exact, one line per rand
 that ever moved.
 
+### Explain it: the tech, in plain words
+
+- A webhook or poll firing twice is normal in real systems (retries, timeouts). Code has to be safe to run twice; engineers call that idempotent.
+- V2 keeps `seen[keccak256(transactionId)]`. The first call sets it forever, and any repeat reverts with `AlreadyRecorded`.
+- V1 is missing that one line, so the same R5,000 shows up as R10,000 on chain. Two months later someone would be paid from money that never existed.
+
 ---
 
 ## 13 · 16:00 · ✂️ DEMO 6: the fuzzer
@@ -472,6 +534,12 @@ same suite against version two: ten thousand calls, all four invariants hold.
 
 If you take one engineering thing home tonight, take this. Write down what must always be true.
 Let a machine try to make it false.
+
+### Explain it: the tech, in plain words
+
+- An invariant is something that must always be true. The fuzzer (Foundry) makes 10,000 random calls (100 runs of 100) and checks the invariants after every single one.
+- The suite actually checks five: members' payments add up to `totalIn`; `totalIn - settledOut == pot + unsettled`; no reference recorded twice; no close while short; and `totalIn` equals what the bank really received.
+- When it breaks something, it shrinks the failure to the shortest steps that still break it: contribute, then send the same webhook again.
 
 ---
 
@@ -515,6 +583,12 @@ shows everyone who paid five thousand as a thousand short of the new amount.*
 
 Executed. The contribution is six thousand. And that same vote signed twice? Let's not even try
 it, there's a nonce in the signature, the second copy is dead on arrival. We tested it.
+
+### Explain it: the tech, in plain words
+
+- The phone signs an EIP-712 message, `Vote(proposalId, nonce)`, scoped to this contract and this chain. That's a structured message the wallet can show as a readable sentence, not a hex blob.
+- The relayer submits it with `voteBySig` and pays the gas, so members never need crypto.
+- Rules: a strict majority (4 of 6), then a timelock (120 seconds on stage, 48 hours in production). Proposals have a 7-day voting window and a 7-day execution window. The nonce means a signature can only be used once.
 
 ---
 
@@ -564,6 +638,12 @@ And Sipho, with the new card, is Sipho.
 can't vote a second time on anything the old card already voted on. Same member, one vote. The
 contract remembers members, not keys.
 
+### Explain it: the tech, in plain words
+
+- A `RotateKey` proposal moves seat 06 from the old key to the spare card's key. It needs the same vote: 4 of 6, then the timelock.
+- The contract's `idOf` map drops the old key, so the stolen card now gets `NotMember`.
+- Votes are counted per member id, not per key, so the old card's earlier votes still stand and the new card can't vote a second time on the same proposal. This is social recovery: the group restores your access, no seed phrase needed.
+
 ---
 
 ## 16 · 22:00 · ✂️ Kill the server
@@ -584,6 +664,12 @@ And it's back, three seconds later, and it replayed the bank and the chain and s
 twice, because it can't: the contract already has everything it would send.
 
 You could delete my laptop and this stokvel would still know who paid.
+
+### Explain it: the tech, in plain words
+
+- The relayer has no database. On restart it reads the bank and the chain again and works out what is still to do.
+- It can't double-send, because the contract would refuse a repeat anyway (`seen`, the settled payout state). Restarting is safe.
+- The screens read state and events straight from the chain, so killing the backend only stops the narration. The record stays put.
 
 ---
 
@@ -613,6 +699,12 @@ runtime behaves, including the two-second rule. His swipe-and-save tutorial is w
 round-up pattern comes from. The links are on the slide and in the repo. This community is why
 this exists.
 
+### Explain it: the tech, in plain words
+
+- Trusted: the relayer reports what the bank did. `confirmPayout` is a claim, not a proof. The beneficiary check and the public event trail limit the damage, and members can vote the relayer out.
+- Trusted: the attestor signs the real balance. In production it would run on separate machines from the relayer, and it can be replaced by vote.
+- Not done yet: passkeys instead of QR keys, a KYC'd group account, late fees and rage-quit, and tokenised rand.
+
 ---
 
 ## 18 · 24:00 · Close
@@ -629,6 +721,49 @@ The repo is on the screen. Clone it, run one command, break it, and tell me what
 Thank you to my committee. *Name them.* Thank you.
 
 *Stay up for questions.*
+
+### Explain it: the tech, in plain words
+
+- If someone asks "so what is it, in one line": a normal bank account, with its rules and its record kept on a public ledger, and a messenger that can't make decisions.
+- The repo runs the whole demo with one command, `./scripts/demo.sh --mock`, offline, or against the Investec sandbox. MIT licensed.
+
+---
+
+## A1 · Appendix · Threat model
+
+*Only for questions. Leave it up while you answer, and point at the row they asked about.*
+
+Every attack on this system is an attack on the record. The contract holds no money, so there's
+nothing on chain to steal. The only way to win is to make the club believe something the bank
+didn't do, or to pay someone the rules didn't pick. Here's every way I could think of to try.
+
+### Explain it: the tech, in plain words
+
+- **Dodgy treasurer, "pay me this month":** there's no function that sets a recipient. It's `round % members`. Moving a seat to a new key takes 4 of 6 votes plus the timelock.
+- **Dodgy treasurer, takes rand out:** `closeRound` needs a signed balance under an hour old that covers `pot + unsettled`. If it doesn't, `ReservesShort` and payouts freeze.
+- **Compromised relayer, records a payment twice:** `seen[ref]` is set forever on first use. The repeat gets `AlreadyRecorded`.
+- **Compromised relayer, invents a huge contribution:** every credit is capped at R10,000 (`AmountTooLarge`), and the fake money shows up as a shortfall at close, because the bank never received it.
+- **Compromised relayer, pays the wrong person:** `confirmPayout` only works for the beneficiary registered for the member who is due. Every payout is public with its bank reference, and members can vote the relayer out.
+- **Vote thief, replays an old vote:** EIP-712 binds the signature to this contract and this chain, plus a nonce for each signer. One signature, one use.
+- **Stolen card:** `RotateKey` moves the seat to a spare card. Votes count per member, so nobody gets an extra vote.
+- Full model, invariants and static analysis results (no high or medium findings): `docs/SECURITY.md`.
+
+---
+
+## A2 · Appendix · Architecture
+
+*Only for questions. The one-slide answer to "how does it actually fit together".*
+
+Three columns. Investec holds the rand, the chain holds the rulebook, and the relayer in the middle
+carries messages both ways. Two keys, and neither of them can choose who gets paid.
+
+### Explain it: the tech, in plain words
+
+- **Investec, the money:** the stokvel account (credits carry `STK-nn` references), the member cards running the round-up code, and members' own accounts, which receive payouts through `paymultiple` to saved beneficiaries.
+- **Relayer, the messenger:** Node and TypeScript, four loops, no database. *Contributions:* poll credits, call `recordContribution(id, cents, keccak(txId))`. *Reserves:* read the balance, the attestor signs it, `postReserves`. *Payouts:* `closeRound`, `PayoutDue`, pay, `confirmPayout`. *Votes:* receive EIP-712 signed votes over HTTP and submit `voteBySig`. Restart it any time and it reads the bank and the chain again.
+- **Chain, the rulebook:** Stokvel.sol stores members, what each one paid, `seen[ref]`, the pot, what's unsettled, the reserves, and the votes. It holds no funds, ever.
+- **Readers:** the projector, the signing station and audience phones read events straight from the chain, and anyone can check on Basescan.
+- Honesty line: sandbox and testnet only. Investec's sandbox doesn't remember transfers, so a thin overlay replays the accepted ones on later reads. Mock mode runs the same API shapes offline on the laptop.
 
 ---
 
